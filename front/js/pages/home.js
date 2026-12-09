@@ -734,7 +734,10 @@ async function loadData({ force = false } = {}) {
       getPinnedPost(state.user.id, { force }).catch((error) => { console.warn('固定投稿の取得に失敗:', error); return null; })
     ]);
     state.posts = posts || [];
-    state.myPinnedPost = pinned;
+    // 固定投稿：取れなかったときは、読み込んだ一覧の中の自分の固定投稿を使う
+    state.myPinnedPost = (pinned?.pinned_at && pinned.user_id === state.user.id)
+      ? pinned
+      : (state.posts.find((post) => post.pinned_at && post.user_id === state.user.id) || null);
     state.page = 0;
     state.hasMorePosts = state.posts.length === state.pageSize;
     renderPosts();

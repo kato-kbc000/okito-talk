@@ -1,5 +1,5 @@
 import { profileQuery } from '../profile-link.js';
-import { lastLocationSentAt, LAST_SENT_KEY, SENT_EVENT as LOCATION_SENT_EVENT } from '../location-tracker.js';
+import { lastLocationSentAt, LAST_SENT_KEY, SENT_EVENT as LOCATION_SENT_EVENT, TRACKING_EVENT as LOCATION_TRACKING_EVENT, isGpsStoppedByUser, isGpsPermissionGranted } from '../location-tracker.js';
 import { escapeHtml as esc } from "../security.js";
 import {
     getCurrentUser,
@@ -437,20 +437,67 @@ function renderPlaces() {
     });
 }
 
+/*
+ * 位置情報共有の状態（位置情報共有ページと同じ設定を表示）
+ *  - OFF                    → 位置情報は共有していません
+ *  - ON・相手なし            → 共有ON・相手が選ばれていません（相互フォローが必要）
+ *  - ON・相手あり・送信中    → ○人に共有中（12:15に送信）
+ *  - ON・相手あり・止まっている → 理由を表示（停止中／許可待ち）
+ * 押すと位置情報共有ページを開きます（自分のページだけ）
+ */
+const RECENT_SENT_MS = 10 * 60 * 1000;
+let gpsPermission = null;
+
 function renderLocationStatus() {
-    if (!$('locationShareStatusText')) return;
-    const enabled = Boolean(state.settings.location_sharing && state.shareTargets.length);
-    $('locationShareStatus').classList.toggle('sharing', enabled);
-    let text = enabled ? `${state.shareTargets.length}人に位置情報を共有中` : '位置情報は共有していません';
-    // 位置情報共有ページ・ほかのページで最後に現在地を送った時刻（同じブラウザ内）
-    const sentAt = enabled ? lastLocationSentAt() : null;
-    if (sentAt) text += `（${new Date(sentAt).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })}に送信）`;
-    $('locationShareStatusText').textContent = text;
+    const box = $('locationShareStatus');
+    const label = $('locationShareStatusText');
+    if (!box || !label) return;
+    const on = Boolean(state.settings.location_sharing);
+    const count = state.shareTargets.length;
+    const sentAt = lastLocationSentAt();
+    const recent = sentAt && Date.now() - sentAt < RECENT_SENT_MS;
+    const time = sentAt ? new Date(sentAt).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) : '';
+
+    let text = '位置情報は共有していません';
+    let mode = '';
+    if (on && !count) {
+        text = state.loaded.relations && state.mutual.length === 0
+            ? '共有ON・相互フォローの相手がいないため、まだ誰にも共有されていません'
+            : '共有ON・共有する相手が選ばれていません';
+        mode = 'warning';
+    } else if (on) {
+        text = `${count}人に位置情報を共有中`;
+        mode = 'sharing';
+        if (recent) text += `（${time}に送信）`;
+        else if (isGpsStoppedByUser()) { text += '・現在地の送信は停止中'; mode = 'warning'; }
+        else if (gpsPermission === false) { text += '・「現在地を取得・共有開始」を押してください'; mode = 'warning'; }
+        else text += '・現在地を取得しています…';
+    }
+    box.classList.toggle('sharing', mode === 'sharing');
+    box.classList.toggle('warning', mode === 'warning');
+    label.textContent = text;
 }
 
-// 現在地を送ったら表示を更新（このページ・別のタブの両方）
+// 自分のページでは、押すと位置情報共有ページを開く
+function setupLocationStatusLink() {
+    const box = $('locationShareStatus');
+    if (!box || !state.isOwn || box.dataset.linked) return;
+    box.dataset.linked = '1';
+    box.classList.add('clickable');
+    box.setAttribute('role', 'link');
+    box.tabIndex = 0;
+    box.title = '位置情報共有の設定を開く';
+    const open = () => { location.href = 'location-sharing.html'; };
+    box.addEventListener('click', open);
+    box.addEventListener('keydown', (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open(); } });
+}
+
+// 現在地を送った・送信が始まった／止まったら表示を更新（このページ・別のタブの両方）
 window.addEventListener(LOCATION_SENT_EVENT, renderLocationStatus);
+window.addEventListener(LOCATION_TRACKING_EVENT, renderLocationStatus);
 window.addEventListener('storage', (event) => { if (event.key === LAST_SENT_KEY) renderLocationStatus(); });
+// 「○時○分に送信」の表示が古くならないよう、1分ごとに書き直す
+setInterval(() => { if (!document.hidden && state.isOwn) renderLocationStatus(); }, 60000);
 
 async function loadPosts({ force = false } = {}) {
     if (state.loaded.posts && !force) return state.posts;
@@ -792,7 +839,12 @@ async function init() {
 
         // 自分のページなら、位置情報共有の状態を最新で読み込む（位置情報共有ページの設定と同じもの）
         if (state.isOwn) {
-            Promise.allSettled([loadSettings({ force: true }), loadShareTargets({ force: true })]).then(renderLocationStatus);
+            setupLocationStatusLink();
+            Promise.allSettled([
+                loadSettings({ force: true }),
+                loadShareTargets({ force: true }),
+                isGpsPermissionGranted().then((granted) => { gpsPermission = granted; })
+            ]).then(renderLocationStatus);
         }
 
         /* 投稿と件数はバックグラウンドで並行取得します。 */

@@ -15,6 +15,7 @@ export const GPS_STOPPED_KEY = 'okito-gps-stopped';        // sessionStorage：�
 export const GPS_GRANTED_KEY = 'okito-gps-granted';        // localStorage：一度許可された
 export const LAST_SENT_KEY = 'okito-location-last-sent';   // localStorage：最後に送った時刻
 export const SENT_EVENT = 'okito-location-sent';           // 送ったときに window に出す合図
+export const TRACKING_EVENT = 'okito-location-tracking';   // このページで送信を始めた・止めた合図
 
 const MIN_DISTANCE_M = 15;
 const MIN_INTERVAL_MS = 30000;
@@ -73,9 +74,27 @@ async function onPosition(userId, position) {
   }
 }
 
+/** このページで現在地の送信が動いているか */
+export function isBackgroundTracking() {
+  return watchId !== null;
+}
+
+/** 位置情報共有ページで「取得を停止」が押されているか（このタブ） */
+export function isGpsStoppedByUser() {
+  return storage('session')?.getItem(GPS_STOPPED_KEY) === '1';
+}
+
+/** ブラウザで位置情報が許可されているか */
+export const isGpsPermissionGranted = permissionGranted;
+
+function notifyTracking() {
+  window.dispatchEvent(new CustomEvent(TRACKING_EVENT, { detail: { active: watchId !== null } }));
+}
+
 export function stopBackgroundTracking() {
   if (watchId !== null) navigator.geolocation.clearWatch(watchId);
   watchId = null;
+  notifyTracking();
 }
 
 /** 条件がそろっていれば、このページで現在地の送信を始める */
@@ -97,6 +116,7 @@ export async function startBackgroundTracking(userId) {
       { enableHighAccuracy: true, maximumAge: 15000, timeout: 20000 }
     );
     window.addEventListener('pagehide', stopBackgroundTracking, { once: true });
+    notifyTracking();
   } catch (error) {
     console.warn('位置情報共有を再開できませんでした。', error);
   }
