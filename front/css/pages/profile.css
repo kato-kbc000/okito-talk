@@ -720,45 +720,6 @@ button {
     border: none;
 }
 
-.visited-place-section {
-    margin: 0 20px 25px;
-    padding: 20px;
-
-    background: #f8fbff;
-
-    border-radius: 13px;
-}
-
-.visited-place-section h3 {
-    margin: 0;
-}
-
-.visited-place-section p {
-    color: #788494;
-
-    font-size: 13px;
-}
-
-.visited-place-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 9px;
-
-    margin-top: 14px;
-}
-
-.visited-place-item {
-    padding: 8px 11px;
-
-    background: #ffffff;
-
-    border: 1px solid #dce4ed;
-    border-radius: 20px;
-
-    font-size: 13px;
-}
-
-
 /* ========================================
    モーダル
 ======================================== */
@@ -1594,3 +1555,105 @@ button {
     background: #e9fbf8;
 }
 .post-action-button:disabled { opacity: .6; cursor: wait; }
+
+/* マイページ追加修正 */
+.location-sharing-shortcut{display:inline-flex;align-items:center;justify-content:center;margin-left:auto;margin-right:8px;vertical-align:middle}
+.profile-setting-button{vertical-align:middle}
+.post-edit-image-preview{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}
+.post-edit-image-item{position:relative;width:calc(50% - 6px);max-width:220px}
+.post-edit-image-item img{display:block;width:100%;height:140px;object-fit:cover;border-radius:10px}
+.post-edit-image-item button{position:absolute;top:5px;right:5px;border:0;border-radius:50%;width:28px;height:28px;background:#303642;color:white;cursor:pointer}
+.post-action-button[data-save]{display:inline-flex;align-items:center;gap:4px}
+#favoriteSpotList{display:grid;gap:12px}
+
+/* 投稿画像はホームと同じく2枚なら横並び */
+.profile-post-image-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:12px;width:100%}
+.profile-post-image-grid.two-images{grid-template-columns:repeat(2,minmax(0,1fr))}
+.profile-post-image-grid .profile-post-image{width:100%;max-width:none;height:auto;max-height:440px;object-fit:cover;margin:0;border-radius:12px;min-width:0}
+.profile-post-image-grid.two-images .profile-post-image{height:260px}
+.profile-comments-dialog{max-width:560px}
+.profile-comments-list{max-height:45vh;overflow-y:auto;padding:12px 4px;min-height:60px}
+.profile-comment-row{padding:12px 4px;border-bottom:1px solid #e5eaf0;overflow-wrap:anywhere}
+.profile-comment-row p{margin:6px 0 0;white-space:pre-wrap}
+.profile-comment-form{display:grid;gap:10px}
+.profile-comment-form textarea{width:100%;box-sizing:border-box;padding:12px;border:1px solid #d5e2ed;border-radius:10px;font:inherit;resize:vertical}
+.profile-comment-form button{justify-self:end}
+@media(max-width:520px){.profile-post-image-grid.two-images .profile-post-image{height:170px}}
+
+/* ホームに合わせた投稿内コメントと画像ライトボックス */
+.post-comment-section { margin-top: 13px; padding-top: 13px; border-top: 1px solid #e8edf3; }
+.post-comment-section[hidden] { display: none !important; }
+.post-comment-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 13px; font-size: 13px; color: #65748a; }
+.post-comment-item { display: flex; align-items: flex-start; gap: 9px; }
+.post-comment-avatar { flex: 0 0 32px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: linear-gradient(135deg,#7ab8ff,#48c6cb); color: white; font-size: 12px; font-weight: 700; background-position: center; background-size: cover; }
+.post-comment-bubble { flex: 1; min-width: 0; padding: 9px 12px; background: #f5f8fc; border-radius: 12px; color: #26364a; }
+.post-comment-bubble strong { font-size: 13px; }
+.post-comment-time { margin-left: 8px; color: #8995a5; font-size: 11px; }
+.post-comment-bubble p { margin: 5px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
+.post-comment-empty { margin: 3px 0; color: #8995a5; }
+.post-comment-form { display: flex; align-items: center; gap: 8px; }
+.post-comment-input { flex: 1; min-width: 0; padding: 10px 13px; border: 1px solid #dce5ef; border-radius: 999px; background: #f8fafc; outline: none; }
+.post-comment-input:focus { border-color: #2589ff; box-shadow: 0 0 0 3px #2589ff1c; }
+.post-comment-send { padding: 9px 15px; border: 0; border-radius: 999px; background: #2589ff; color: white; font-weight: 700; cursor: pointer; }
+.post-comment-send:disabled { opacity: .5; cursor: wait; }
+.post-comment-delete { margin-top: 6px; padding: 0; border: 0; background: transparent; color: #df5970; font-size: 11px; cursor: pointer; }
+@media (max-width: 520px) { .post-comment-form { gap: 6px; } .post-comment-send { padding: 9px 12px; } }
+.post-image-lightbox[hidden] { display: none !important; }
+.post-image-lightbox { position: fixed; inset: 0; z-index: 99999; display: flex; align-items: center; justify-content: center; background: rgba(7,14,28,.92); padding: 65px 65px; }
+.post-image-lightbox > img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.lightbox-close, .lightbox-nav { position: absolute; border: 0; border-radius: 50%; background: rgba(255,255,255,.18); color: white; cursor: pointer; }
+.lightbox-close { top: 15px; right: 20px; width: 44px; height: 44px; font-size: 32px; }
+.lightbox-nav { top: 50%; transform: translateY(-50%); width: 48px; height: 58px; font-size: 44px; }
+.lightbox-prev { left: 12px; } .lightbox-next { right: 12px; }
+.lightbox-nav[hidden] { display: none !important; }
+.lightbox-counter { position: absolute; bottom: 18px; color: white; font-weight: 700; }
+body.lightbox-open { overflow: hidden; }
+@media(max-width:600px) { .post-image-lightbox { padding: 60px 44px; } .post-image-gallery.two-images .post-image { height: 175px; } }
+
+/* 2026-11-13: 画像拡大画面の矢印・閉じるボタン調整 */
+.post-image-lightbox .lightbox-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  line-height: 1;
+  font-family: Arial, sans-serif;
+  font-size: 38px;
+}
+.post-image-lightbox .lightbox-nav[hidden] { display: none !important; }
+.post-image-lightbox .lightbox-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  line-height: 1;
+  font-size: 34px;
+}
+.post-image-lightbox .lightbox-close:hover { background: transparent; opacity: .75; }
+.profile-post-image-open{display:block;width:100%;min-width:0;border:0;padding:0;margin:0;background:transparent;cursor:zoom-in;overflow:hidden;border-radius:12px}
+.profile-post-image-grid .profile-post-image{margin:0;display:block;width:100%;height:100%;object-fit:cover}
+.profile-post-image-grid.two-images .profile-post-image-open{height:260px}
+.profile-post-image-grid:not(.two-images) .profile-post-image-open{max-height:440px}
+.profile-post-image-grid:not(.two-images) .profile-post-image{max-height:440px;object-fit:contain}
+.profile-post-image-grid.two-images .profile-post-image{height:100%}
+.post-comment-section{min-width:0}
+.post-comment-form .post-comment-input{width:auto;box-sizing:border-box}
+.post-comment-form .post-comment-send{width:auto;flex-shrink:0}
+.profile-post-image-open:focus-visible{outline:3px solid #2589ff;outline-offset:2px}
+@media(max-width:520px){.profile-post-image-grid.two-images .profile-post-image-open{height:170px}}
+
+/* 自分専用ボタンの非表示を既存のdisplay指定より優先 */
+#openLocationSharingButton[hidden], #openProfileEditButton[hidden], #openProfileSettingButton[hidden], #openSpotAddButton[hidden] { display:none !important; }
+.user-list-icon, .spot-card h3 a { text-decoration:none; color:inherit; }
+
+/* 固定中の投稿の印（ホームと同じ） */
+.post-pinned-label {
+    margin: 0 0 6px;
+    color: #64748b;
+    font-size: 12px;
+    font-weight: 700;
+}

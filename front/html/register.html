@@ -5,9 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>新規登録 | おきとーーーーーーく</title>
+
     <link rel="stylesheet" href="../css/header.css">
     <link rel="stylesheet" href="../css/button.css">
     <link rel="stylesheet" href="../css/pages/register.css">
+<link rel="stylesheet" href="../css/compact-ui.css">
+    <!-- 全ページ共通の背景（ホームと同じ・最後に読み込む） -->
+    <link rel="stylesheet" href="../css/page-background.css?v=20261209">
 </head>
 
 <body>
@@ -139,12 +143,12 @@
     </main>
 
         <!-- Supabase公式JavaScriptライブラリ -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
 
     <!-- 登録処理 -->
     <script
         type="module"
-        src="../js/pages/register.js"
+        src="../js/pages/register.js?v=20261209-email2"
     ></script>
 
 </body>

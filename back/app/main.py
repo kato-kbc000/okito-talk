@@ -2,20 +2,24 @@
 
   - フロント（front/ と images/）をそのまま配信する
   - ログイン確認つきの API（/api/...）を提供する
+  - 保存の API（新規登録・投稿・ピン・位置情報）… writes.py
 
 起動（プロジェクトのルートで）:
     pip install -r back/requirements.txt
     uvicorn back.app.main:app --reload --port 8000
 """
 import httpx
-from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import RedirectResponse
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .auth import CurrentUser, get_current_user
 from .config import ROOT_DIR, Settings, get_settings
 from .geocode import search_places
+from .pages import router as pages_router
+from .writes import router as writes_router
 
 app = FastAPI(title="おきとーーーーーーく API", version="1.0.0")
 
@@ -24,9 +28,23 @@ if _settings.cors_origins:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=list(_settings.cors_origins),
-        allow_methods=["GET"],
+        allow_methods=["GET", "POST", "PUT"],
         allow_headers=["Authorization", "Content-Type"],
     )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(_request: Request, exc: RequestValidationError):
+    """入力チェックのエラーを、画面に出せる日本語1文にして返す。"""
+    errors = exc.errors()
+    message = "入力内容を確認してください。"
+    if errors:
+        raw = str(errors[0].get("msg", ""))
+        message = raw.removeprefix("Value error, ") if raw.startswith("Value error, ") else message
+    return JSONResponse(status_code=400, content={"detail": {"message": message, "code": "invalid"}})
+
+
+app.include_router(writes_router)
 
 
 @app.get("/api/health")
@@ -70,11 +88,10 @@ async def geocode_endpoint(
     return {**candidates[0], "candidates": candidates}
 
 
-# ---- 静的ファイル（.env や supabase/ などは公開しない） ----
-@app.get("/", include_in_schema=False)
-async def root():
-    return RedirectResponse("/front/html/login.html")
-
-
-app.mount("/front", StaticFiles(directory=ROOT_DIR / "front"), name="front")
+# ---- 画面（.html なしの短いURL）と静的ファイル ----
+# 公開するのは画面・JS・CSS・画像だけ（.env・back/・supabase/・.git などは配信しない）
+app.include_router(pages_router)
+app.mount("/front/js", StaticFiles(directory=ROOT_DIR / "front" / "js"), name="js")
+app.mount("/front/css", StaticFiles(directory=ROOT_DIR / "front" / "css"), name="css")
+app.mount("/front/images", StaticFiles(directory=ROOT_DIR / "images"), name="front-images")
 app.mount("/images", StaticFiles(directory=ROOT_DIR / "images"), name="images")

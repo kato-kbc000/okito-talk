@@ -4779,3 +4779,175 @@ body.logout-modal-open { overflow: hidden; }
 .post-action-submit.is-danger { background: #e85c69; }
 .post-action-submit:disabled { opacity: .6; cursor: wait; }
 @media(max-width:520px) { .post-action-dialog { padding: 20px 16px; border-radius: 18px; } }
+/* 2026-11-05: スポットマップのカテゴリボタンとログアウトを従来の丸型UIへ */
+.sns-map-filters { display:flex; flex-wrap:wrap; align-items:center; gap:7px; overflow-x:visible; padding:3px 0 12px; }
+.sns-map-filter { appearance:none; border:1px solid #d7e5f2; background:#fff; border-radius:999px; padding:8px 12px; font-weight:700; color:#53667d; cursor:pointer; }
+.sns-map-filter.active { background:linear-gradient(110deg,#2595ef,#24bfcb); color:#fff; border-color:transparent; }
+.side-navigation { display:flex; flex-direction:column; }
+.side-navigation > .logout-link { margin-top:auto; flex-shrink:0; background:#fff1f3; color:#c0394c; border:1px solid #ffd4dc; border-radius:14px; text-align:center; }
+.side-navigation > .logout-link .side-icon { color:#c0394c; }
+
+/* ホーム：折りたたみ投稿・2枚画像・画像ビューア */
+.timeline-tabs { min-height: 42px !important; padding: 4px !important; }
+.timeline-tab { min-height: 34px !important; padding: 7px 10px !important; }
+.open-composer-button { width: 100%; padding: 12px 18px; margin: 10px 0 12px; border: 1px solid #c5e7f5; border-radius: 16px; background: linear-gradient(100deg,#2995ef,#23bdc0); color: #fff; font-weight: 800; font-size: 16px; cursor: pointer; }
+#homeComposer[hidden] { display: none !important; }
+.post-image-preview-area { display: grid !important; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; width: 100%; }
+.post-image-preview-area[hidden] { display: none !important; }
+.post-image-preview-item { position: relative; min-width: 0; }
+.post-image-preview-item img { width: 100%; height: 190px; object-fit: cover; }
+.post-image-preview-item button { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; border: 0; border-radius: 50%; background: #263143; color: #fff; cursor: pointer; }
+.post-image-gallery { display: grid; grid-template-columns: minmax(0,1fr); gap: 8px; width: 100%; margin: 10px 0; }
+.post-image-gallery.two-images { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.post-image-open { display: block; min-width: 0; padding: 0; border: 0; border-radius: 14px; overflow: hidden; background: #f1f7fb; cursor: zoom-in; }
+.post-image-gallery .post-image { display: block; width: 100%; height: auto; max-height: 360px; object-fit: contain; margin: 0; }
+.post-image-gallery.two-images .post-image { height: 260px; object-fit: cover; }
+.post-image-lightbox[hidden] { display: none !important; }
+.post-image-lightbox { position: fixed; inset: 0; z-index: 99999; display: flex; align-items: center; justify-content: center; background: rgba(7,14,28,.92); padding: 65px 65px; }
+.post-image-lightbox > img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.lightbox-close, .lightbox-nav { position: absolute; border: 0; border-radius: 50%; background: rgba(255,255,255,.18); color: white; cursor: pointer; }
+.lightbox-close { top: 15px; right: 20px; width: 44px; height: 44px; font-size: 32px; }
+.lightbox-nav { top: 50%; transform: translateY(-50%); width: 48px; height: 58px; font-size: 44px; }
+.lightbox-prev { left: 12px; } .lightbox-next { right: 12px; }
+.lightbox-nav[hidden] { display: none !important; }
+.lightbox-counter { position: absolute; bottom: 18px; color: white; font-weight: 700; }
+body.lightbox-open { overflow: hidden; }
+@media(max-width:600px) { .post-image-lightbox { padding: 60px 44px; } .post-image-gallery.two-images .post-image { height: 175px; } }
+
+/* 2026-11-13: 画像拡大画面の矢印・閉じるボタン調整 */
+.post-image-lightbox .lightbox-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  line-height: 1;
+  font-family: Arial, sans-serif;
+  font-size: 38px;
+}
+.post-image-lightbox .lightbox-nav[hidden] { display: none !important; }
+.post-image-lightbox .lightbox-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  line-height: 1;
+  font-size: 34px;
+}
+.post-image-lightbox .lightbox-close:hover { background: transparent; opacity: .75; }
+
+/* ホーム：投稿編集の追加項目 */
+#postActionEdit > input[type="text"], #postActionEdit > select, #postActionEdit > input[type="file"] {
+  display: block; width: 100%; box-sizing: border-box; margin: 0 0 18px;
+  border: 1px solid #d3e0ed; border-radius: 11px; background: #fff;
+  color: #203348; padding: 12px; font: inherit;
+}
+#postActionEdit > .post-action-label { margin-top: 18px; }
+.post-action-image-previews { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.post-action-image-tile { position: relative; aspect-ratio: 1.35; border-radius: 12px; overflow: hidden; background: #f1f5f9; }
+.post-action-image-tile img { width: 100%; height: 100%; object-fit: cover; }
+.post-action-image-tile button { position: absolute; top: 7px; right: 7px; border: 0; border-radius: 50%; width: 29px; height: 29px; background: #263648e8; color: #fff; cursor: pointer; font-size: 20px; line-height: 1; }
+
+/* Narrow-screen view switch: desktop layout remains unchanged. */
+.okito-view-switch { display: none; }
+@media (max-width: 1250px) {
+  .home-layout.okito-view-ready { position: relative; }
+  .home-layout.okito-view-ready > .okito-view-switch {
+    display: flex; gap: 6px; padding: 5px; box-sizing: border-box;
+    position: sticky; top: var(--okito-header-height, 100px); z-index: 100;
+    background: #f4fbff; border: 1px solid #cce8f3; border-radius: 16px;
+    box-shadow: 0 5px 16px #245a801c; min-width: 0; align-self: start;
+  }
+  .okito-view-switch button { flex: 1; min-width: 0; min-height: 44px; border: 0;
+    border-radius: 12px; background: transparent; color: #176887; font: inherit;
+    font-weight: 700; cursor: pointer; padding: 8px; }
+  .okito-view-switch button[aria-pressed="true"] { color: white; background: linear-gradient(110deg,#218bdc,#17a9b0); }
+  .okito-view-switch button:focus-visible { outline: 2px solid #176887; outline-offset: 2px; }
+  .home-layout.okito-view-ready[data-view="map"] > .timeline { display: none !important; }
+  .home-layout.okito-view-ready[data-view="feed"] > .map-area { position: absolute !important; visibility: hidden !important;
+    pointer-events: none; top: 0; left: 0; width: var(--okito-panel-width, 100%) !important; max-width: none !important; }
+  .home-layout.okito-view-ready > .timeline, .home-layout.okito-view-ready > .map-area { min-width: 0; }
+  .home-layout.okito-view-ready > .map-area { scroll-margin-top: calc(var(--okito-header-height, 100px) + 65px); }
+}
+
+@media (min-width:761px) and (max-width:1250px) {
+.home-layout.okito-view-ready > .side-menu { grid-column:1; grid-row:1 / span 2; }
+.home-layout.okito-view-ready > .okito-view-switch { grid-column:2; grid-row:1; }
+.home-layout.okito-view-ready > .timeline, .home-layout.okito-view-ready > .map-area { grid-column:2; grid-row:2; }
+}
+@media(max-width:760px) { .home-layout.okito-view-ready > .okito-view-switch { order:0; width:calc(100% - 24px); margin:0 auto; } }
+
+/* Unified home tabs on narrow screens; desktop and community stay unchanged. */
+@media (max-width:1250px) {
+  .home-layout.okito-view-ready .timeline > .timeline-tabs { display:none !important; }
+  .home-layout.okito-view-ready > .okito-view-switch {
+    gap:4px; padding:4px; border-radius:999px; background:rgba(255,255,255,.96);
+  }
+  .home-layout.okito-view-ready > .okito-view-switch button {
+    border-radius:999px; color:#77808e; white-space:nowrap; padding:8px 4px;
+    font-size:clamp(12px, 2.5vw, 16px);
+  }
+  .home-layout.okito-view-ready > .okito-view-switch button[aria-pressed="true"] {
+    color:#fff; background:linear-gradient(135deg,#3698f4,#2fc4c7);
+    box-shadow:0 4px 12px rgba(43,164,222,.22);
+  }
+}
+
+/* 投稿時の公開範囲：既存ツールと同じ外観、狭い画面では折り返す */
+.compact-composer .compact-composer-tools { flex-wrap: wrap; min-width: 0; max-width: 100%; }
+.compact-composer #postVisibility { min-height: 36px; max-width: 100%; width: auto; padding: 7px 10px; border: 1px solid #d3eafa; border-radius: 999px; background: #eaf6ff; color: #1675b7; font-size: 13px; font-weight: 700; cursor: pointer; }
+
+/* 投稿の場所表示：マイページ（.post-location）と同じ見た目。押すと地図でその場所を表示 */
+.post-bottom .map-focus-button {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #2589ff;
+    font: inherit;
+    font-size: 13px;
+    font-weight: bold;
+    text-align: left;
+    cursor: pointer;
+}
+
+.post-bottom .map-focus-button:hover,
+.post-bottom .map-focus-button:focus-visible {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+/* 投稿欄の「📌 固定」ボタン（写真・場所と同じ形。ONのときは塗りつぶし） */
+.compact-composer .fix-post-tool {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
+    padding: 7px 13px;
+    border: 1px solid #d3eafa;
+    border-radius: 999px;
+    background: #eaf6ff;
+    color: #1675b7;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.compact-composer .fix-post-tool[aria-pressed="true"] {
+    border-color: #2589ff;
+    background: #2589ff;
+    color: #fff;
+}
+
+/* 固定中の投稿の印 */
+.post-pinned-label {
+    margin: 0 0 6px;
+    color: #64748b;
+    font-size: 12px;
+    font-weight: 700;
+}

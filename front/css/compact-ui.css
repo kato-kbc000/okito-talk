@@ -1,0 +1,45 @@
+/* Narrow-screen adjustments; desktop layout stays unchanged. */
+.compact-tabs {display:none}
+.community-icon-picker {display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:10px}
+.community-icon-picker img {width:64px;height:64px;object-fit:cover;border-radius:16px}
+.community-icon-picker img[hidden] {display:none}
+.community-icon-picker input {max-width:100%;min-width:0;font:inherit}
+.community-icon-picker p {width:100%;margin:0;color:#a42b45;font-size:.85rem}
+@media(max-width:1250px){
+ .compact-tabs {display:flex;gap:4px;padding:4px;border-radius:999px;background:#fff;margin:12px auto;max-width:100%;width:min(100%,680px)}
+ .compact-tabs button {flex:1;min-width:0;border:0;border-radius:999px;padding:12px 8px;background:transparent;color:#64748b;font:inherit;font-weight:700;cursor:pointer}
+ .compact-tabs button[aria-pressed=true] {background:linear-gradient(110deg,#3097e8,#29bfc3);color:#fff}
+ .search-results[data-compact-view],.messages-page[data-compact-view] {grid-template-columns:minmax(0,1fr)}
+ .search-results[data-compact-view="0"]>.search-section:nth-child(2),.search-results[data-compact-view="1"]>.search-section:nth-child(1),.messages-page[data-compact-view="0"]>.chat-panel,.messages-page[data-compact-view="1"]>.conversation-list {display:none}
+ .messages-layout:has(.compact-tabs) {display:block}
+ .messages-layout:has(.compact-tabs)>.side-menu {display:none}
+ .messages-page[data-compact-view] {width:100%;margin:0;min-width:0;height:auto}
+ .messages-page[data-compact-view] .chat-panel {min-height: min(65dvh,500px)}
+ .cm-form-grid {grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:760px){
+ *,*::before,*::after {box-sizing:border-box}
+ main,section,article,aside,form,fieldset {min-width:0}
+ input:not([type=checkbox]):not([type=radio]),textarea,select {min-width:0;max-width:100%;font-size:16px}
+ img,video,canvas {max-width:100%}
+ dialog,.modal-content {max-width:calc(100vw - 24px);max-height:90dvh;overflow:auto}
+ .profile-top-buttons,.other-profile-actions,.profile-meta,.profile-count,.modal-actions,.actions,.post-tools {flex-wrap:wrap;gap:8px}
+ .profile-name,.profile-description,.person-info,.cm-row-main,.search-post-card {overflow-wrap:anywhere}
+ .profile-tabs {overflow-x:auto}
+ .profile-tab {min-width:0;white-space:nowrap}
+ .search-hero,.search-section {padding:16px}
+ .search-page {padding-inline:12px}
+ .cm-grid,.cm-form-grid,.cm-find-layout,.cm-search-row,.cm-cover-picker,.member-layout,.page-layout,.community-search-layout {grid-template-columns:minmax(0,1fr)}
+ .cm-row,.cm-actions {flex-wrap:wrap}
+ .cm-grid>* {min-width:0}
+ .member-layout,.page-layout,.community-search-layout {max-width:100%;width:100%}
+ .member-layout>.side-menu,.page-layout>.left-sidebar,.community-search-layout>.search-sidebar {position:static;max-width:100%;width:auto}
+ .login-page {display:flex;flex-direction:column;min-height:100dvh;height:auto}
+ .login-area,.brand-area,.login-content,.register-card {width:100%;max-width:100%;min-width:0}
+ .login-content,.register-card {padding-inline:16px}
+ .brand-area {min-height:0}
+ .brand-image {max-height:35dvh;object-fit:contain}
+ .register-main {padding-inline:12px}
+ .map-panel #map {height: min(55dvh,420px);min-height:240px}
+ .side-icon svg,.mobile-menu-link svg {width:24px;height:24px;flex:none}
+}

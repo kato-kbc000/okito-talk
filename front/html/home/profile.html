@@ -26,9 +26,14 @@
     <!-- プロフィールページ専用CSS -->
     <link
         rel="stylesheet"
-        href="../../css/pages/profile.css"
+        href="../../css/pages/profile.css?v=20261209-b"
     >
     <link rel="stylesheet" href="../../css/shell.css">
+<link rel="stylesheet" href="../../css/compact-ui.css">
+    <!-- 上のバー・左メニューの大きさを全ページで固定（必ず最後に読み込む） -->
+    <link rel="stylesheet" href="../../css/nav-fixed.css">
+    <!-- 全ページ共通の背景（ホームと同じ・最後に読み込む） -->
+    <link rel="stylesheet" href="../../css/page-background.css?v=20261209">
 </head>
 
 <body>
@@ -104,7 +109,7 @@
                                 class="profile-name"
                                 id="profileName"
                             >
-                                沖縄 太郎
+                                読み込み中…
                             </h1>
 
                             <!-- ユーザーID -->
@@ -112,11 +117,14 @@
                                 class="profile-id"
                                 id="profileUserId"
                             >
-                                @okinawa_taro
+                                
                             </p>
 
                         </div>
 
+                        <button type="button" class="profile-setting-button location-sharing-shortcut" id="openLocationSharingButton" aria-label="位置情報共有ページを開く" title="位置情報共有">
+                            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+                        </button>
                         <!-- 設定モーダルを開く -->
                         <button
                             type="button"
@@ -460,24 +468,6 @@
                     </p>
 
                 </div>
-
-                <!-- 投稿の位置情報から場所を自動表示 -->
-                <section class="visited-place-section">
-
-                    <h3>
-                        訪れた場所の履歴
-                    </h3>
-
-                    <p>
-                        位置情報を付けて投稿した場所が表示されます。
-                    </p>
-
-                    <div
-                        class="visited-place-list"
-                        id="visitedPlaceList"
-                    ></div>
-
-                </section>
 
             </div>
 
@@ -871,116 +861,7 @@
 
                 </section>
 
-                <!-- 位置情報共有設定 -->
-                <section class="setting-section">
-
-                    <div class="setting-section-heading">
-
-                        <div class="setting-section-icon">
-                            📍
-                        </div>
-
-                        <div>
-
-                            <h3>
-                                位置情報の共有
-                            </h3>
-
-                            <p>
-                                相互フォロー中のユーザーに位置情報を共有できます。
-                            </p>
-
-                        </div>
-
-                    </div>
-
-                    <div class="privacy-note">
-                        Instagramの「親しい友達」のように、選択した相手だけに共有します。
-                    </div>
-
-                    <label class="setting-radio-card">
-
-                        <input
-                            type="radio"
-                            name="locationShare"
-                            value="share"
-                            id="locationShareOn"
-                        >
-
-                        <span>
-
-                            <strong>
-                                位置を共有する
-                            </strong>
-
-                            <small>
-                                選択した相互フォロー中のユーザーに共有します。
-                            </small>
-
-                        </span>
-
-                    </label>
-
-                    <label class="setting-radio-card">
-
-                        <input
-                            type="radio"
-                            name="locationShare"
-                            value="private"
-                            id="locationShareOff"
-                        >
-
-                        <span>
-
-                            <strong>
-                                位置を共有しない
-                            </strong>
-
-                            <small>
-                                位置情報をほかのユーザーへ表示しません。
-                            </small>
-
-                        </span>
-
-                    </label>
-
-                </section>
-
-                <!-- 位置情報を共有する相手 -->
-                <section
-                    class="setting-section share-user-section"
-                    id="shareUserSection"
-                >
-
-                    <div class="setting-section-title-row">
-
-                        <div>
-
-                            <h3>
-                                共有する相手
-                            </h3>
-
-                            <p>
-                                相互フォロー中のユーザーから選択してください。
-                            </p>
-
-                        </div>
-
-                        <span
-                            class="selected-user-count"
-                            id="selectedShareUserCount"
-                        >
-                            0人選択
-                        </span>
-
-                    </div>
-
-                    <div
-                        class="share-user-list"
-                        id="shareUserList"
-                    ></div>
-
-                </section>
+                <!-- 位置情報の共有は「位置情報共有」ページ（location-sharing.html）で設定します -->
 
                 <div class="modal-actions">
 
@@ -1114,6 +995,11 @@
 
                 </div>
 
+                <div class="form-group">
+                    <label for="editPostImageInput">投稿画像を編集（最大2枚）</label>
+                    <input type="file" id="editPostImageInput" accept="image/jpeg,image/png,image/webp,image/gif" multiple>
+                    <div id="editPostImagePreview" class="post-edit-image-preview"></div>
+                </div>
                 <p
                     class="form-error-message"
                     id="postFormError"
@@ -1409,9 +1295,9 @@
 
     <!-- プロフィール専用JavaScript -->
     
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
   <script type="module" src="../../js/common-header.js"></script>
-    <script type="module" src="../../js/pages/profile.js"></script>
+    <script type="module" src="../../js/pages/profile.js?v=20261209-b"></script>
 
 </body>
 

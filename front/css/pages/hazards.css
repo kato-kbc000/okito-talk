@@ -1,0 +1,70 @@
+/* ホーム：沖縄の災害・交通情報カード（コンパクト） */
+.hazard-card {
+    margin: 0 0 12px; padding: 12px 14px; border: 1px solid #d7e7f3; border-radius: 22px;
+    background: linear-gradient(135deg, #ffffff, #f2faff); box-shadow: 0 10px 28px rgba(31, 62, 101, .07);
+}
+.hazard-card.has-urgent { border-color: #f5b5b5; background: linear-gradient(135deg, #fff, #fff4f4); }
+.hazard-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.hazard-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.hazard-title h2 { margin: 0; font-size: 16px; line-height: 1.3; color: #0f2a43; }
+.hazard-tools { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+.hazard-updated { color: #7b8a99; font-size: 11px; font-weight: 700; }
+.hazard-refresh {
+    width: 30px; height: 30px; display: grid; place-items: center; padding: 0; color: #2589ff;
+    background: #eaf4ff; border: 0; border-radius: 50%; font-size: 17px; cursor: pointer;
+}
+.hazard-refresh:hover { background: #d9ecff; }
+.hazard-refresh.spinning { animation: hazard-spin 1s linear infinite; }
+@keyframes hazard-spin { to { transform: rotate(360deg); } }
+
+.hazard-tabs { display: flex; gap: 6px; margin: 10px 0 8px; }
+.hazard-tab {
+    display: inline-flex; align-items: center; gap: 6px; padding: 5px 14px; color: #52657a; background: #eef4f9;
+    border: 0; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 800; cursor: pointer;
+}
+.hazard-tab.active { color: #fff; background: linear-gradient(135deg, #2f9bff, #22c4c5); }
+.hazard-count {
+    min-width: 18px; height: 18px; padding: 0 5px; display: inline-grid; place-items: center; color: #fff;
+    background: #5b7aa0; border-radius: 999px; font-size: 11px; font-weight: 900;
+}
+.hazard-count.urgent { background: #e03a4d; }
+.hazard-tab:not(.active) .hazard-count { background: #8aa0b8; }
+.hazard-tab:not(.active) .hazard-count.urgent { background: #e03a4d; }
+.hazard-count[hidden], .hazard-panel[hidden] { display: none; }
+
+.hazard-list { margin: 0; padding: 0; display: grid; gap: 6px; list-style: none; }
+.hazard-item {
+    display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; border-radius: 14px;
+    background: #f5f9fd; border-left: 4px solid #6aa5ff;
+}
+.hazard-item.level-special { background: #f5ecff; border-left-color: #7c3aed; }
+.hazard-item.level-warning { background: #ffeeee; border-left-color: #dc2626; }
+.hazard-item.level-advisory { background: #fff6dc; border-left-color: #d98a06; }
+.hazard-icon { flex: 0 0 auto; font-size: 18px; line-height: 1.3; }
+.hazard-body { flex: 1 1 auto; min-width: 0; }
+.hazard-line { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; font-size: 13px; color: #162a50; }
+.hazard-badge { padding: 1px 8px; color: #fff; background: #3b82f6; border-radius: 999px; font-size: 11px; font-weight: 900; }
+.level-special .hazard-badge { background: #7c3aed; }
+.level-warning .hazard-badge { background: #dc2626; }
+.level-advisory .hazard-badge { background: #d98a06; }
+.hazard-inline { color: #263447; font-size: 13px; font-weight: 700; overflow-wrap: anywhere; }
+.hazard-item { align-items: center; padding: 7px 10px; }
+.hazard-item:has(.hazard-text) { align-items: flex-start; }
+.hazard-place { color: #5b6b82; font-size: 12px; font-weight: 700; }
+.hazard-text { margin: 2px 0 0; color: #263447; font-size: 13px; font-weight: 700; overflow-wrap: anywhere; }
+.hazard-text.clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-weight: 600; }
+.hazard-time { flex: 0 0 auto; color: #7b8a99; font-size: 11px; font-weight: 700; white-space: nowrap; }
+
+.hazard-empty { margin: 0; padding: 9px 12px; color: #52657a; background: #f3f7fb; border-radius: 12px; font-size: 13px; }
+.hazard-empty.ok { color: #046c4e; background: #e7f8ef; }
+.hazard-empty.warn, .hazard-note.warn { color: #9a3412; background: #fff2e5; }
+.hazard-more { margin-top: 6px; padding: 4px 10px; color: #2589ff; background: transparent; border: 0; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
+.hazard-note { margin: 8px 0 0; padding: 6px 10px; color: #6b7c8d; border-radius: 10px; font-size: 11.5px; line-height: 1.5; }
+.hazard-foot { margin: 8px 0 0; color: #7b8a99; font-size: 11.5px; }
+.hazard-link { color: #1a7ee0; font-weight: 800; text-decoration: none; }
+.hazard-link:hover { text-decoration: underline; }
+.hazard-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; font-size: 12.5px; }
+.hazard-post-button {
+    padding: 6px 14px; color: #fff; background: linear-gradient(135deg, #ff9a3c, #ff6b4a); border: 0;
+    border-radius: 999px; font: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer;
+}

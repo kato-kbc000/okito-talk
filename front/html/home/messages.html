@@ -9,8 +9,14 @@
 
     <link rel="stylesheet" href="../../css/header.css">
     <link rel="stylesheet" href="../../css/button.css">
-    <link rel="stylesheet" href="../../css/pages/messages.css">
+    <link rel="stylesheet" href="../../css/pages/messages.css?v=20261105-2">
     <link rel="stylesheet" href="../../css/shell.css">
+<link rel="stylesheet" href="../../css/compact-ui.css">
+<script type="module" src="../../js/compact-tabs.js"></script>
+    <!-- 上のバー・左メニューの大きさを全ページで固定（必ず最後に読み込む） -->
+    <link rel="stylesheet" href="../../css/nav-fixed.css">
+    <!-- 全ページ共通の背景（ホームと同じ・最後に読み込む） -->
+    <link rel="stylesheet" href="../../css/page-background.css?v=20261209">
 </head>
 
 <body>
@@ -70,7 +76,6 @@
                     コミュニティ
                 </a>
 
-
                 <a href="messages.html" class="mobile-menu-link active">
                     <span>✉</span>
                     メッセージ
@@ -89,112 +94,16 @@
     </div>
 
     <!-- Homeと同じヘッダー -->
-    <header class="site-header">
-        <div class="header-inner">
-
-            <a href="../home.html" class="site-logo">
-                <div class="pop-logo">
-                    <span class="c1">お</span>
-                    <span class="c2">き</span>
-                    <span class="c3">と</span>
-                    <span class="c4">ー</span>
-                    <span class="c4">ー</span>
-                    <span class="c4">ー</span>
-                    <span class="c4">ー</span>
-                    <span class="c5">く</span>
-                </div>
-            </a>
-
-            <nav class="header-nav">
-                <a href="search.html" class="header-link">検索</a>
-                <a href="community.html" class="header-link">コミュニティ</a>
-                <a href="messages.html" class="header-link" aria-current="page">メッセージ</a>
-                <a href="profile.html" class="header-link">マイアカウント</a>
-                <button type="button" class="header-logout-button" data-logout>ログアウト</button>
-            </nav>
-
-        </div>
-    </header>
+    <header class="site-header"></header>
 
     <div class="messages-layout">
 
         <!-- Homeと同じ左メニュー -->
-        <aside class="side-menu" aria-label="メインメニュー">
-
-            <div class="side-background" aria-hidden="true">
-                <img src="../../../images/okinawa-sidebar.png" alt="">
-            </div>
-
-            <nav class="side-navigation">
-
-                <a href="../home.html" class="side-link">
-                    <span class="side-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24">
-                            <path d="M3 11.5 12 4l9 7.5"/>
-                            <path d="M5.5 10.5V20h13v-9.5"/>
-                            <path d="M9.5 20v-6h5v6"/>
-                        </svg>
-                    </span>
-                    <span class="side-label">ホーム</span>
-                </a>
-
-                <a href="search.html" class="side-link">
-                    <span class="side-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24">
-                            <circle cx="10.8" cy="10.8" r="6.7"/>
-                            <path d="m16 16 4.5 4.5"/>
-                        </svg>
-                    </span>
-                    <span class="side-label">検索</span>
-                </a>
-
-                <a href="community.html" class="side-link">
-                    <span class="side-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24">
-                            <circle cx="9" cy="8" r="3"/>
-                            <circle cx="17" cy="9" r="2.5"/>
-                            <path d="M3.5 19c.2-4 2.2-6 5.5-6s5.3 2 5.5 6"/>
-                            <path d="M14.5 14c3.4-.7 5.7 1 6 4.5"/>
-                        </svg>
-                    </span>
-                    <span class="side-label">コミュニティ</span>
-                </a>
-
-
-                <a href="messages.html" class="side-link active" aria-current="page">
-                    <span class="active-line" aria-hidden="true"></span>
-                    <span class="side-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24">
-                            <rect x="3" y="5" width="18" height="14" rx="2"/>
-                            <path d="m4 7 8 6 8-6"/>
-                        </svg>
-                    </span>
-                    <span class="side-label">メッセージ</span>
-                    <span id="messageUnreadBadge" class="side-notification" hidden>0</span>
-                </a>
-
-                <a href="profile.html" class="side-link">
-                    <span class="side-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24">
-                            <circle cx="12" cy="8" r="4"/>
-                            <path d="M4.5 20c.4-4.3 3-6.5 7.5-6.5s7.1 2.2 7.5 6.5"/>
-                        </svg>
-                    </span>
-                    <span class="side-label">マイアカウント</span>
-                </a>
-
-                <button type="button" class="side-link side-logout" data-logout>
-                    <span class="side-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24"><path d="M9 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4"/><path d="m16 8 4 4-4 4"/><path d="M20 12H9"/></svg>
-                    </span>
-                    <span class="side-label">ログアウト</span>
-                </button>
-
-            </nav>
-        </aside>
+        <aside class="side-menu" data-common-sidebar aria-label="メインメニュー"></aside>
 
         <!-- ここから元のメッセージ画面：内容は変更していません -->
-        <main class="messages-page">
+        <div class="compact-tabs" data-compact-tabs="messages"><button type="button" aria-pressed="true">会話一覧</button><button type="button" aria-pressed="false">メッセージ</button></div>
+        <main class="messages-page" data-compact-view="0">
 
             <aside class="conversation-list">
                 <h1>メッセージ</h1>
@@ -236,6 +145,10 @@
                         id="messageInput"
                         maxlength="500"
                         placeholder="メッセージを入力"
+                        autocomplete="off"
+                        autocorrect="off"
+                        autocapitalize="off"
+                        spellcheck="false"
                         disabled
                     >
 
@@ -255,7 +168,8 @@
 
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
+    <script type="module" src="../../js/common-header.js"></script>
     <script type="module" src="../../js/pages/messages.js"></script>
 
     <!-- スマホ用メニューの開閉だけを追加 -->
@@ -299,6 +213,5 @@
         });
     </script>
 
-  <script type="module" src="../../js/page-shell.js"></script>
 </body>
 </html>

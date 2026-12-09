@@ -1,0 +1,317 @@
+/* =========================================================
+   上のメニューバー・左メニューを全ページで同じ大きさに固定する
+   ・中身は js/common-header.js が描画（どのページも同じ部品）
+   ・各ページのCSSの差で崩れないよう、このファイルを最後に読み込む
+   ・見た目の基準はホーム画面
+   ・スマホ（760px以下）は各ページ従来のレイアウトのまま
+========================================================= */
+
+.side-notification[hidden],
+.header-badge[hidden] { display: none !important; }
+
+/* ---------- 上のメニューバー ---------- */
+/* 文字は元のデザインの丸ゴシック。ボタンの幅は全部同じ（いちばん長い「マイアカウント」に合わせる） */
+@media (min-width: 761px) {
+    .site-header[data-common-header] .header-nav {
+        display: grid !important;
+        grid-auto-flow: column !important;
+        grid-auto-columns: 1fr !important;
+        align-items: center !important;
+        gap: 10px !important;
+        width: max-content !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+    }
+
+    .site-header[data-common-header] .header-link {
+        box-sizing: border-box !important;
+        position: relative;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 2px !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        height: 40px !important;
+        min-height: 40px !important;
+        margin: 0 !important;
+        padding: 0 7px !important;
+        overflow: hidden;
+        border: 2px solid rgba(255, 255, 255, 0.9) !important;
+        border-radius: 999px !important;
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(235, 249, 255, 0.95) 100%) !important;
+        box-shadow:
+            0 5px 0 rgba(74, 179, 224, 0.15),
+            0 7px 12px rgba(0, 119, 194, 0.1),
+            inset 0 2px 3px rgba(255, 255, 255, 0.95) !important;
+        color: #0878bc !important;
+        font-family: "Rounded Mplus 1c", "Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif !important;
+        font-size: 15px !important;
+        font-weight: 800 !important;
+        letter-spacing: 0 !important;
+        line-height: 1 !important;
+        white-space: nowrap !important;
+        text-decoration: none !important;
+        cursor: pointer;
+    }
+
+    .site-header[data-common-header] .header-link.active,
+    .site-header[data-common-header] .header-link[aria-current="page"] {
+        color: #0f766e !important;
+    }
+
+    /* マイアカウントのアイコンでボタンが高く・広くならないようにする */
+    .site-header[data-common-header] #headerUserAvatar {
+        width: 20px !important;
+        height: 20px !important;
+        margin: 0 !important;
+        flex: 0 0 20px;
+        overflow: hidden;
+        font-size: 11px;
+    }
+
+    .site-header[data-common-header] .header-logout {
+        color: #c0394c !important;
+        background: linear-gradient(180deg, #ffffff 0%, #fff1f3 100%) !important;
+    }
+
+    .site-header[data-common-header] .header-logout:hover { color: #a71d36 !important; }
+
+    .site-header[data-common-header] .header-badge {
+        display: inline-grid;
+        place-items: center;
+        min-width: 18px;
+        height: 18px;
+        margin-left: 2px;
+        padding: 0 4px;
+        box-sizing: border-box;
+        border: 2px solid #fff;
+        border-radius: 999px;
+        background: #ff4f62;
+        color: #fff;
+        font-size: 10px;
+        font-weight: 900;
+        line-height: 1;
+    }
+}
+
+/* 少し狭い画面では、文字を小さくしてアイコンを隠し、1行に収める */
+@media (min-width: 761px) and (max-width: 1279px) {
+    .site-header[data-common-header] .header-link { font-size: 14px !important; }
+    .site-header[data-common-header] #headerUserAvatar { display: none !important; }
+}
+@media (min-width: 761px) and (max-width: 1100px) {
+    .site-header[data-common-header] .header-nav { gap: 6px !important; }
+    .site-header[data-common-header] .header-link { padding: 0 4px !important; font-size: 13px !important; }
+}
+@media (min-width: 951px) and (max-width: 1000px) {
+    .site-header[data-common-header] .header-link { padding: 0 2px !important; font-size: 12px !important; }
+}
+
+/* ---------- 左メニュー ---------- */
+@media (min-width: 761px) {
+    .side-menu[data-common-sidebar] {
+        box-sizing: border-box !important;
+        position: sticky !important;
+        top: 96px !important;
+        height: min(820px, calc(100vh - 118px)) !important;
+        min-height: 650px !important;
+        max-height: none !important;
+        padding: 20px 14px !important;
+        overflow: hidden !important;
+        isolation: isolate;
+        border: 1px solid rgba(255, 255, 255, 0.92) !important;
+        border-radius: 30px !important;
+        background:
+            radial-gradient(circle at 82% 8%, rgba(255, 242, 185, 0.48), transparent 26%),
+            linear-gradient(180deg, #ddf6ff 0%, #f6fcff 44%, #cfedfb 72%, #a7ddf3 100%) !important;
+        box-shadow: 0 22px 60px rgba(46, 100, 145, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+    }
+
+    .side-menu[data-common-sidebar] .side-background {
+        position: absolute !important;
+        inset: 0 !important;
+        z-index: 0 !important;
+    }
+
+    .side-menu[data-common-sidebar] .side-background img {
+        display: block;
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: cover !important;
+    }
+
+    .side-menu[data-common-sidebar] .side-navigation {
+        box-sizing: border-box !important;
+        position: relative !important;
+        z-index: 2 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 10px !important;
+        height: 100% !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 8px !important;
+        border: 1px solid rgba(255, 255, 255, 0.88) !important;
+        border-radius: 24px !important;
+        background: rgba(255, 255, 255, 0.68) !important;
+        box-shadow: 0 16px 38px rgba(52, 98, 135, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.84) !important;
+        backdrop-filter: blur(1px);
+    }
+
+    /* 項目：すべて同じ高さ（58px） */
+    .side-menu[data-common-sidebar] .side-link {
+        appearance: none;
+        -webkit-appearance: none;
+        box-sizing: border-box !important;
+        position: relative !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        gap: 15px !important;
+        flex: 0 0 58px !important;
+        width: 100% !important;
+        height: 58px !important;
+        min-height: 58px !important;
+        margin: 0 !important;
+        padding: 0 13px !important;
+        overflow: hidden !important;
+        border: 1px solid transparent !important;
+        border-radius: 17px !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        color: #162a50 !important;
+        font-family: "Yu Gothic", "Hiragino Kaku Gothic ProN", sans-serif !important;
+        letter-spacing: 0 !important;
+        font-size: 15px !important;
+        font-weight: 800 !important;
+        line-height: 1.4 !important;
+        text-align: left !important;
+        text-decoration: none !important;
+        white-space: nowrap !important;
+        cursor: pointer;
+        transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .side-menu[data-common-sidebar] .side-link:hover {
+        transform: translateX(2px);
+        color: #198ced !important;
+        background: rgba(233, 248, 255, 0.92) !important;
+    }
+
+    .side-menu[data-common-sidebar] .side-link.active {
+        color: #178ced !important;
+        background: linear-gradient(135deg, rgba(230, 247, 255, 0.98), rgba(219, 243, 255, 0.98)) !important;
+        border-color: rgba(109, 193, 248, 0.22) !important;
+        box-shadow: 0 9px 20px rgba(42, 150, 225, 0.11) !important;
+    }
+
+    .side-menu[data-common-sidebar] .active-line {
+        position: absolute !important;
+        left: 0 !important;
+        top: 14px !important;
+        bottom: 14px !important;
+        width: 4px !important;
+        border-radius: 0 999px 999px 0 !important;
+        background: linear-gradient(180deg, #2f9bff, #22c4c5) !important;
+    }
+
+    .side-menu[data-common-sidebar] .side-icon {
+        box-sizing: border-box !important;
+        display: grid !important;
+        place-items: center !important;
+        flex: 0 0 30px !important;
+        width: 30px !important;
+        height: 30px !important;
+        margin: 0 !important;
+        border-radius: 12px !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        color: inherit !important;
+        font-size: 0 !important;
+    }
+
+    .side-menu[data-common-sidebar] .side-link.active .side-icon {
+        background: rgba(255, 255, 255, 0.74) !important;
+        box-shadow: 0 6px 14px rgba(37, 146, 225, 0.12) !important;
+    }
+
+    .side-menu[data-common-sidebar] .side-icon svg {
+        display: block !important;
+        width: 25px !important;
+        height: 25px !important;
+        fill: none !important;
+        stroke: currentColor !important;
+        stroke-width: 1.8 !important;
+        stroke-linecap: round !important;
+        stroke-linejoin: round !important;
+    }
+
+    .side-menu[data-common-sidebar] .side-label {
+        display: block !important;
+        font-family: "Yu Gothic", "Hiragino Kaku Gothic ProN", sans-serif !important;
+        letter-spacing: 0 !important;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        font-size: 15px !important;
+        font-weight: 800 !important;
+    }
+
+    .side-menu[data-common-sidebar] .side-notification {
+        box-sizing: border-box;
+        display: grid !important;
+        place-items: center;
+        min-width: 22px;
+        height: 22px;
+        margin-left: auto !important;
+        padding: 0 5px;
+        border: 2px solid #fff;
+        border-radius: 999px;
+        background: #ff4f62;
+        box-shadow: 0 5px 12px rgba(255, 79, 98, 0.25);
+        color: #fff;
+        font-size: 11px;
+        font-weight: 900;
+    }
+
+    .side-menu[data-common-sidebar] .side-notification[hidden] { display: none !important; }
+
+    /* ログアウト：ホームと同じ、いちばん下のピンクのボタン */
+    .side-menu[data-common-sidebar] .side-logout {
+        margin-top: auto !important;
+        justify-content: center !important;
+        border: 1px solid #ffd4dc !important;
+        border-radius: 14px !important;
+        background: #fff1f3 !important;
+        color: #c0394c !important;
+        text-align: center !important;
+    }
+
+    .side-menu[data-common-sidebar] .side-logout:hover {
+        transform: none;
+        background: #ffe1e6 !important;
+        color: #a71d36 !important;
+    }
+
+    .side-menu[data-common-sidebar] .side-logout .side-icon { display: none !important; }
+}
+
+/* 左メニューが細くなる幅では、文字を少し小さくしてはみ出しを防ぐ */
+@media (min-width: 761px) and (max-width: 1180px) {
+    .side-menu[data-common-sidebar] .side-link { gap: 10px !important; padding: 0 10px !important; font-size: 14px !important; }
+    .side-menu[data-common-sidebar] .side-label { font-size: 14px !important; }
+}
+
+/* スマホメニュー（ハンバーガー）のログアウト */
+.mobile-menu-link.mobile-logout { color: #c0394c; }
+
+/* タブレット幅：コミュニティ等の左メニュー（200px）を、ホーム・検索と同じ広いほう（220px）に揃える */
+@media (min-width: 761px) and (max-width: 1000px) {
+    .app-shell,
+    .layout-with-sidebar { grid-template-columns: 220px minmax(0, 1fr) !important; }
+}
+
+/* 1001〜1250px：ホームだけ左メニューが 220px だったので、他のページと同じ広いほう（240px）に揃える */
+@media (min-width: 1001px) and (max-width: 1250px) {
+    .home-layout { grid-template-columns: 240px minmax(0, 720px) !important; }
+}

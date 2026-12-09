@@ -7,13 +7,11 @@
 """
 import httpx
 
-OKINAWA_LAT = (24.0, 28.8)
-OKINAWA_LNG = (122.5, 131.5)
+from .rules import is_okinawa  # noqa: F401（ほかのファイル・テストからも使う）
+
+OKINAWA_LAT = (24.0, 27.2)
+OKINAWA_LNG = (122.9, 131.4)
 MAX_CANDIDATES = 5
-
-
-def is_okinawa(latitude: float, longitude: float) -> bool:
-    return OKINAWA_LAT[0] <= latitude <= OKINAWA_LAT[1] and OKINAWA_LNG[0] <= longitude <= OKINAWA_LNG[1]
 
 
 def normalize_query(query: str) -> str:
@@ -79,7 +77,7 @@ async def _google_geocode(client: httpx.AsyncClient, query: str, key: str) -> li
 async def _nominatim(client: httpx.AsyncClient, query: str) -> list[dict]:
     response = await client.get(
         "https://nominatim.openstreetmap.org/search",
-        params={"format": "json", "limit": MAX_CANDIDATES, "countrycodes": "jp", "viewbox": "122.5,28.8,131.5,24", "bounded": 1, "q": query},
+        params={"format": "json", "limit": MAX_CANDIDATES, "countrycodes": "jp", "viewbox": "122.9,27.2,131.4,24", "bounded": 1, "q": query},
         headers={"Accept-Language": "ja", "User-Agent": "okito-talk/1.0"},
     )
     response.raise_for_status()

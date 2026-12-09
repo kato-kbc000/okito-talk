@@ -5,6 +5,7 @@ import {
     createProfile,
     isUsernameTaken
 } from "../api.js";
+import { isAllowedEmail } from "../email-policy.js";
 
 /*
  * HTML要素を取得
@@ -115,6 +116,14 @@ function getRegisterErrorMessage(error) {
         return "メールアドレスの形式が正しくありません。";
     }
 
+    // データベース側のドメインチェック（supabase/email_domain_check.sql）で止められた場合
+    if (
+        message.includes("email_domain_not_allowed") ||
+        message.includes("database error saving new user")
+    ) {
+        return "このメールアドレスでは登録できません。Gmail・Yahoo!メール・iCloud・携帯会社のメール、または学校（@kbc.stu.ac.jp・@kbcgroup.ac.jp）のアドレスを使ってください。";
+    }
+
     if (
         message.includes("password") &&
         (
@@ -129,14 +138,14 @@ function getRegisterErrorMessage(error) {
         message.includes("row-level security") ||
         message.includes("violates row-level security")
     ) {
-        return "プロフィールを保存できませんでした。SupabaseのRLS設定を確認してください。";
+        return "プロフィールを保存できませんでした。時間をおいて再度お試しください。";
     }
 
     if (
         message.includes("permission denied") ||
         message.includes("not authorized")
     ) {
-        return "プロフィールを登録する権限がありません。Supabaseのポリシーを確認してください。";
+        return "プロフィールを登録する権限がありません。時間をおいて再度お試しください。";
     }
 
     if (message.includes("rate limit")) {
@@ -150,9 +159,12 @@ function getRegisterErrorMessage(error) {
         return "Supabaseへ接続できませんでした。インターネット接続と設定を確認してください。";
     }
 
-    return `会員登録に失敗しました：${
-        error?.message ?? "原因不明のエラー"
-    }`;
+    // FastAPI サーバーが日本語で理由を返したときは、それを表示する
+    if (error?.fromServer && /[ぁ-んァ-ン一-龥]/.test(error.message || "")) {
+        return error.message;
+    }
+
+    return "処理に失敗しました。入力内容を確認して再度お試しください。";
 }
 
 /**
@@ -224,6 +236,16 @@ form.addEventListener("submit", async (event) => {
     }
 
     /*
+     * メールアドレスのドメインチェック（Gmail・学校のアドレスなど決まったものだけ）
+     */
+    if (!isAllowedEmail(email)) {
+        showError(
+            "このメールアドレスでは登録できません。Gmail・Yahoo!メール・iCloud・携帯会社のメール、または学校（@kbc.stu.ac.jp・@kbcgroup.ac.jp）のアドレスを使ってください。"
+        );
+        return;
+    }
+
+    /*
      * パスワードチェック
      */
     if (password.length < 8) {
@@ -270,10 +292,7 @@ form.addEventListener("submit", async (event) => {
         const user =
             authResult.user;
 
-        console.log(
-            "Auth登録成功:",
-            user
-        );
+        console.log("Auth登録成功:");
 
         /*
          * 登録直後にセッションがある場合、
@@ -290,10 +309,7 @@ form.addEventListener("submit", async (event) => {
                     displayName
                 });
 
-            console.log(
-                "プロフィール登録成功:",
-                profile
-            );
+            console.log("プロフィール登録成功:");
         } else {
             /*
              * メール確認が有効で、
@@ -327,10 +343,7 @@ form.addEventListener("submit", async (event) => {
         window.location.href =
             "./login.html";
     } catch (error) {
-        console.error(
-            "新規登録エラー:",
-            error
-        );
+        console.error("新規登録エラー:");
 
         showError(
             getRegisterErrorMessage(error)

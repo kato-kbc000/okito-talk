@@ -30,11 +30,9 @@ export function loadGoogleMaps() {
   return googleMapsPromise;
 }
 
-export function isOkinawaCoordinate(latitude, longitude) {
-  return latitude >= 24 && latitude <= 28.8 && longitude >= 122.5 && longitude <= 131.5;
-}
-
-export const OKINAWA_BOUNDS = { north: 28.8, south: 24.0, east: 131.5, west: 122.5 };
+// 沖縄県の範囲・地図の設定は okinawa-area.js にまとめています（ほかのファイルからも使うため）
+import { isOkinawaCoordinate, OKINAWA_BOUNDS } from './okinawa-area.js';
+export { isOkinawaCoordinate, OKINAWA_BOUNDS, OKINAWA_MAP_RESTRICTION, okinawaMapOptions } from './okinawa-area.js';
 
 /** FastAPI サーバー（/api/geocode）が使えるときはそちらで検索する。使えなければ null。 */
 async function searchOnServer(query) {
@@ -106,7 +104,7 @@ async function searchWithGeocoder(query) {
 
 async function searchWithNominatim(query) {
   const response = await fetch(
-    `https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=jp&viewbox=122.5,28.8,131.5,24&bounded=1&q=${encodeURIComponent(query)}`,
+    `https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=jp&viewbox=122.9,27.2,131.4,24&bounded=1&q=${encodeURIComponent(query)}`,
     { headers: { 'Accept-Language': 'ja' } }
   );
   if (!response.ok) throw new Error('住所検索サービスへ接続できませんでした。');

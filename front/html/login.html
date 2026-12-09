@@ -20,8 +20,11 @@
     <!-- ログイン画面専用 -->
     <link
         rel="stylesheet"
-        href="../css/pages/login.css"
+        href="../css/pages/login.css?v=20261209-b"
     >
+<link rel="stylesheet" href="../css/compact-ui.css">
+    <!-- 全ページ共通の背景（ホームと同じ・最後に読み込む） -->
+    <link rel="stylesheet" href="../css/page-background.css?v=20261209">
 </head>
 
 <body>
@@ -100,7 +103,7 @@
         <section class="brand-area">
 
             <img
-                src="../../images/login-background.png"
+                src="../../images/login-background.webp"
                 alt="沖縄の地図、シーサー、ハイビスカス"
                 class="brand-image"
             >
@@ -110,7 +113,7 @@
     </main>
 
         <!-- Supabase公式JavaScriptライブラリ -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
 
     <!-- ログイン処理 -->
     <script

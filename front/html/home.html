@@ -26,8 +26,14 @@
     <!-- ホーム画面専用CSS -->
     <link
         rel="stylesheet"
-        href="../css/pages/home.css?v=20261021-5"
+        href="../css/pages/home.css?v=20261209-b"
     >
+<link rel="stylesheet" href="../css/compact-ui.css">
+<link rel="stylesheet" href="../css/traffic.css?v=20261209">
+    <!-- 上のバー・左メニューの大きさを全ページで固定（必ず最後に読み込む） -->
+    <link rel="stylesheet" href="../css/nav-fixed.css">
+    <!-- 全ページ共通の背景（ホームと同じ・最後に読み込む） -->
+    <link rel="stylesheet" href="../css/page-background.css?v=20261209">
 </head>
 
 <body>
@@ -103,116 +109,18 @@
 
 
     <!-- 共通ヘッダー -->
-    <header class="site-header">
-
-        <div class="header-inner">
-
-            <!-- 左：ロゴ -->
-            <a
-                href="home.html"
-                class="site-logo"
-            >
-                <div class="pop-logo">
-                    <span class="c1">お</span>
-                    <span class="c2">き</span>
-                    <span class="c3">と</span>
-                    <span class="c4">ー</span>
-                    <span class="c4">ー</span>
-                    <span class="c4">ー</span>
-                    <span class="c4">ー</span>
-                    <span class="c5">く</span>
-                </div>
-            </a>
-
-            <!-- 右：メニュー -->
-            <nav class="header-nav">
-
-                <a
-                    href="home/search.html"
-                    class="header-link"
-                >
-                    検索
-                </a>
-
-                <a
-                    href="home/community.html"
-                    class="header-link"
-                >
-                    コミュニティ
-                </a>
-
-                <a
-                    href="home/messages.html"
-                    class="header-link"
-                >
-                    メッセージ
-                </a>
-
-                <a
-                    href="home/profile.html"
-                    class="header-link"
-                >
-                    マイアカウント
-                </a>
-
-            </nav>
-
-        </div>
-
-    </header>
+    <header class="site-header"></header>
 
     <main class="home-layout">
-
-        <!-- 左メニュー -->
-        <aside class="side-menu" aria-label="メインメニュー">
-            <div class="side-background" aria-hidden="true">
-            <img src="../../images/okinawa-sidebar.png" alt="沖縄の海の風景">
+            <div class="okito-view-switch" role="group" aria-label="表示切り替え">
+                <button type="button" data-okito-view="feed" data-okito-tab="all" aria-pressed="true">全体</button>
+                <button type="button" data-okito-view="feed" data-okito-tab="following" aria-pressed="false">フォロー中</button>
+                <button type="button" data-okito-view="map" aria-pressed="false">地図</button>
             </div>
 
-            <nav class="side-navigation">
-                <a href="home.html" class="side-link active">
-                    <span class="active-line" aria-hidden="true"></span>
-                    <span class="side-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5"/><path d="M9.5 20v-6h5v6"/></svg>
-                    </span>
-                    <span class="side-label">ホーム</span>
-                </a>
-
-                <a href="home/search.html" class="side-link">
-                    <span class="side-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.7"/><path d="m16 16 4.5 4.5"/></svg>
-                    </span>
-                    <span class="side-label">検索</span>
-                </a>
-
-                <a href="home/community.html" class="side-link">
-                    <span class="side-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3.5 19c.2-4 2.2-6 5.5-6s5.3 2 5.5 6"/><path d="M14.5 14c3.4-.7 5.7 1 6 4.5"/></svg>
-                    </span>
-                    <span class="side-label">コミュニティ</span>
-                </a>
-
-                <a href="home/messages.html" class="side-link">
-                    <span class="side-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>
-                    </span>
-                    <span class="side-label">メッセージ</span>
-                    <span id="homeUnreadMessageBadge" class="side-notification" hidden>0</span>
-                </a>
-
-                <a href="home/profile.html" class="side-link">
-                    <span class="side-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c.4-4.3 3-6.5 7.5-6.5s7.1 2.2 7.5 6.5"/></svg>
-                    </span>
-                    <span class="side-label">マイアカウント</span>
-                </a>
-
-                <button type="button" id="sideLogoutButton" class="side-link logout-link" aria-label="ログアウトする">
-                    <span class="side-icon" aria-hidden="true">↪</span>
-                    <span class="side-label">ログアウト</span>
-                </button>
-            </nav>
-        </aside>
+        <div class="traffic-banner traffic-narrow" aria-label="交通情報（ユーザー投稿）"><strong>⚠ 交通情報</strong><div class="traffic-window"><div class="traffic-track">読み込み中…</div></div><button type="button" class="traffic-pause" aria-label="スクロール停止" aria-pressed="false">Ⅱ</button></div>
+        <!-- 左メニュー -->
+        <aside class="side-menu" data-common-sidebar aria-label="メインメニュー"></aside>
 
         <!-- 中央：タイムライン -->
         <section class="timeline">
@@ -240,8 +148,10 @@
 
             </div>
 
+            <div class="traffic-banner traffic-wide" aria-label="交通情報（ユーザー投稿）"><strong>⚠ 交通情報</strong><div class="traffic-window"><div class="traffic-track">読み込み中…</div></div><button type="button" class="traffic-pause" aria-label="スクロール停止" aria-pressed="false">Ⅱ</button></div>
+            <button type="button" id="toggleComposerButton" class="open-composer-button" aria-expanded="false" aria-controls="homeComposer">⊕ 投稿する</button>
             <!-- コンパクトなSNS投稿フォーム -->
-            <section class="composer-shell composer-shell-wide compact-composer">
+            <section id="homeComposer" class="composer-shell composer-shell-wide compact-composer" hidden>
               <div class="compact-composer-heading">
                 <span>🌺 沖縄の「今」をシェア</span>
               </div>
@@ -249,10 +159,7 @@
                 <div id="postFormAvatar" class="post-form-icon" aria-label="ログイン中のユーザー"></div>
                 <form id="postForm" class="post-form">
                   <textarea id="postContent" maxlength="200" placeholder="今なにしてる？ 沖縄の魅力をシェアしよう…" required></textarea>
-                  <div id="postImagePreviewArea" class="post-image-preview-area" hidden>
-                    <img id="postImagePreview" alt="投稿画像のプレビュー">
-                    <button type="button" id="removePostImageButton" aria-label="選択した画像を削除">✕</button>
-                  </div>
+                  <div id="postImagePreviewArea" class="post-image-preview-area" hidden></div>
                   <div id="postLocationStatus" class="post-location-status" aria-live="polite">
                     <span id="postLocationStatusText"></span>
                     <button type="button" id="cancelPostLocationButton" class="cancel-location-button">✕ キャンセル</button>
@@ -260,8 +167,14 @@
                   <div class="compact-composer-actions">
                     <div class="compact-composer-tools">
                       <label class="post-image-tool" for="postImageInput">📷 写真</label>
-                      <input id="postImageInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+                      <input id="postImageInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden>
                       <button id="togglePostLocationButton" class="location-tool-button" type="button" aria-expanded="false" aria-controls="postLocationOptions">📍 場所</button>
+                      <select id="postVisibility" class="post-visibility-tool" aria-label="公開範囲">
+                        <option value="public">🌐 全体公開</option>
+                        <option value="followers">👥 フォロワー限定</option>
+                        <option value="private">🔒 非公開（自分のみ）</option>
+                      </select>
+                      <button id="fixPostToggle" class="fix-post-tool" type="button" aria-pressed="false" title="押すと、この投稿を固定します">📌 固定</button>
                     </div>
                     <div class="post-submit-area">
                       <span id="characterCount">0 / 200</span>
@@ -277,34 +190,7 @@
                                 <option value="沖縄県">
                                     🌺 沖縄県
                                 </option>
-
-                                <option value="那覇市">
-                                    那覇市
-                                </option>
-
-                                <option value="浦添市">
-                                    浦添市
-                                </option>
-
-                                <option value="宜野湾市">
-                                    宜野湾市
-                                </option>
-
-                                <option value="沖縄市">
-                                    沖縄市
-                                </option>
-
-                                <option value="名護市">
-                                    名護市
-                                </option>
-
-                                <option value="糸満市">
-                                    糸満市
-                                </option>
-
-                                <option value="うるま市">
-                                    うるま市
-                                </option>
+                                <!-- 沖縄県の全41市町村は home.js（okinawa-area.js の一覧）で追加します -->
                             </select>
                     <div class="compact-address-row">
                       <input id="postAddressInput" class="post-address-input" type="search" placeholder="住所・施設名で検索" aria-label="投稿場所の住所">
@@ -333,13 +219,7 @@
                         aria-label="投稿を地域で絞り込む"
                     >
                         <option value="all">沖縄県すべて</option>
-                        <option value="那覇市">那覇市</option>
-                        <option value="浦添市">浦添市</option>
-                        <option value="宜野湾市">宜野湾市</option>
-                        <option value="沖縄市">沖縄市</option>
-                        <option value="名護市">名護市</option>
-                        <option value="糸満市">糸満市</option>
-                        <option value="うるま市">うるま市</option>
+                        <!-- 沖縄県の全41市町村は home.js（okinawa-area.js の一覧）で追加します -->
                     </select>
 
                     <button
@@ -440,6 +320,9 @@
                     <button type="button" class="sns-map-filter" data-map-category="cafe" aria-pressed="false">☕ カフェ</button>
                     <button type="button" class="sns-map-filter" data-map-category="sight" aria-pressed="false">🌴 観光</button>
                     <button type="button" class="sns-map-filter" data-map-category="shop" aria-pressed="false">🛍️ 買い物</button>
+                    <button type="button" class="sns-map-filter" data-map-category="construction" aria-pressed="false">🚧 道路工事</button>
+                    <button type="button" class="sns-map-filter" data-map-category="traffic" aria-pressed="false">🚗 渋滞</button>
+                    <button type="button" class="sns-map-filter" data-map-category="accident" aria-pressed="false">🚨 事故</button>
                 </div>
                 <div id="map"></div>
                 <div id="snsMapCount" class="sns-map-count" aria-live="polite"></div>
@@ -486,7 +369,7 @@
                     <div class="place-form-group">
 
                         <label for="placeName">
-                            場所の名前
+                            場所の名前 <span id="placeNameOptional" class="optional-label" hidden>任意</span>
                         </label>
 
                         <input
@@ -495,27 +378,6 @@
                             placeholder="例：おすすめカフェ"
                             required
                         >
-
-                    </div>
-
-                    <div class="place-form-group">
-
-                        <label for="placeAddress">
-                            住所
-                        </label>
-
-                        <input
-                            type="text"
-                            id="placeAddress"
-                            placeholder="例：沖縄県那覇市泉崎1丁目"
-                            autocomplete="street-address"
-                            required
-                        >
-
-                        <p class="address-note">
-                            市町村名や番地まで入力すると、
-                            正確に表示されやすくなります。
-                        </p>
 
                     </div>
 
@@ -544,12 +406,26 @@
 
                     </div>
 
+                    <fieldset class="traffic-options"><legend>交通情報の種類（任意）</legend>
+                      <div class="traffic-choices">
+                        <button type="button" data-traffic-type="accident" aria-pressed="false">🚨 事故</button>
+                        <button type="button" data-traffic-type="traffic" aria-pressed="false">🚗 渋滞</button>
+                        <button type="button" data-traffic-type="construction" aria-pressed="false">🚧 道路工事</button>
+                      </div>
+                      <p id="trafficHint">未選択の場合は通常のピンになります。</p>
+                      <div id="trafficPeriod" hidden>
+                        <label for="trafficMode">掲載期間</label><select id="trafficMode"><option value="hour">登録から1時間</option><option value="custom">日時を指定</option></select>
+                        <div id="trafficDates" hidden><label for="trafficStart">開始日時（日本時間）</label><input type="datetime-local" id="trafficStart"><label for="trafficEnd">終了日時（日本時間）</label><input type="datetime-local" id="trafficEnd"></div>
+                      </div>
+                    </fieldset>
+                    <button type="button" id="selectPinOnMapButton" class="current-pin-button" aria-pressed="false">📍 地図上から場所を選ぶ</button>
+                    <p id="pinSelectionStatus" class="address-note" aria-live="polite"></p>
                     <button
                         type="button"
                         id="useCurrentLocationForPinButton"
                         class="current-pin-button"
                     >
-                        📍 現在地を住所欄に使う
+                        📍 現在地から場所を選ぶ
                     </button>
 
                     <button
@@ -558,7 +434,7 @@
                         class="clear-pin-location-button"
                         hidden
                     >
-                        ✕ 現在地の選択を解除
+                        ✕ 場所の選択を解除
                     </button>
 
                     <button
@@ -606,6 +482,14 @@
             <label class="post-action-label" for="postActionContent">投稿内容</label>
             <textarea id="postActionContent" maxlength="200" rows="5"></textarea>
             <div id="postActionCount" class="post-action-count">0 / 200</div>
+            <label class="post-action-label" for="postActionLocation">位置情報</label>
+            <input id="postActionLocation" type="text" maxlength="150" placeholder="例：沖縄県那覇市">
+            <label class="post-action-label" for="postActionVisibility">公開範囲</label>
+            <select id="postActionVisibility"><option value="public">全体公開</option><option value="followers">フォロワー限定</option><option value="private">非公開</option></select>
+            <label class="post-action-label" for="postActionImages">投稿画像を編集（最大2枚）</label>
+            <input id="postActionImages" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple>
+            <p class="post-action-muted">画像を追加するか、右上の×で既存画像を削除できます。</p>
+            <div id="postActionImagePreviews" class="post-action-image-previews"></div>
           </div>
           <div id="postActionDelete" hidden>
             <div class="post-action-delete-icon">🗑️</div>
@@ -644,9 +528,18 @@
             <div id="postDetailBody" class="post-detail-body"></div>
         </section>
     </div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script type="module" src="../js/pages/home.js?v=20261021-5"></script>
+<script type="module" src="../js/responsive-map.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
+    <script type="module" src="../js/common-header.js"></script>
+    <script type="module" src="../js/pages/home.js?v=20261209-b"></script>
 
+<div id="postImageLightbox" class="post-image-lightbox" hidden role="dialog" aria-modal="true" aria-label="投稿画像を拡大表示">
+  <button type="button" id="lightboxClose" class="lightbox-close" aria-label="閉じる">×</button>
+  <button type="button" id="lightboxPrev" class="lightbox-nav lightbox-prev" aria-label="前の画像">‹</button>
+  <img id="lightboxImage" alt="投稿画像の拡大表示">
+  <button type="button" id="lightboxNext" class="lightbox-nav lightbox-next" aria-label="次の画像">›</button>
+  <span id="lightboxCounter" class="lightbox-counter"></span>
+</div>
 </body>
 
 </html>

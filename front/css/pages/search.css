@@ -358,8 +358,38 @@
     }
 }
 
-/* 検索欄：入力を広く、ボタンは小さめ（追記） */
-.search-box { align-items: center; }
-.search-box input { flex: 1 1 auto; min-width: 0; }
-.search-box .button { width: auto; flex: 0 0 auto; min-height: 48px; padding: 0 28px; font-size: 15px; border-radius: 999px; }
-@media (max-width: 760px) { .search-box .button { width: 100%; } }
+/* 2026-10-20: 検索欄・ボタンのサイズ統一とプロフィール画像 */
+.search-box { display: flex; align-items: stretch; width: 100%; gap: 10px; }
+.search-box input { min-width: 0; height: 48px; padding: 0 18px; font: inherit; }
+.search-box button { flex: 0 0 104px; height: 48px; padding: 0 16px; border-radius: 999px; font: inherit; font-weight: 700; }
+.person-avatar { overflow: hidden; background-position: center; background-repeat: no-repeat; }
+@media (max-width: 760px) { .search-box { flex-direction: row; } .search-box button { flex-basis: 84px; } }
+@media (max-width: 390px) { .search-box button { flex-basis: 72px; } .search-box input { padding: 0 12px; } }
+
+
+/* v5: Search text field takes remaining width; button remains compact. */
+.search-page form#searchForm { display:grid; grid-template-columns:minmax(0,1fr) 90px; gap:10px; align-items:center; width:100%; }
+.search-page #searchInput { box-sizing:border-box; width:100%; min-width:0; max-width:none; height:48px; padding:0 16px; border:1px solid #cdded9; border-radius:12px; font:inherit; }
+.search-page .search-submit-button { box-sizing:border-box; width:90px; height:48px; padding:0; border:0; border-radius:12px; background:#2589ff; color:white; font:inherit; font-weight:800; cursor:pointer; }
+.search-page .person-avatar { background-position:center; background-size:cover; background-repeat:no-repeat; overflow:hidden; }
+@media(max-width:390px) { .search-page form#searchForm { grid-template-columns:minmax(0,1fr) 76px; } .search-page .search-submit-button { width:76px; } }
+
+/* 2026-10-27: 独立した10件ずつの追加表示・投稿詳細 */
+.search-more-button {display:block;margin:18px auto 4px;padding:11px 20px;border:1px solid #0c9ab4;border-radius:999px;background:#ecfbfd;color:#08798d;font:inherit;font-weight:800;cursor:pointer}
+.search-more-button[hidden] {display:none!important}
+.search-more-button:hover {background:#d8f5f9}
+.search-post-open {display:block;width:100%;text-align:left;background:transparent;color:inherit;border-left:0;border-right:0;border-top:0;cursor:pointer;font:inherit}
+.search-post-open:hover,.search-post-open:focus-visible {background:#f0fcfd;outline:2px solid #70d7e4;outline-offset:-2px;border-radius:10px}
+.search-post-hint {display:block;color:#087f90;font-weight:700;font-size:12px;margin-top:8px}
+.search-post-dialog {border:1px solid #d0e9e8;border-radius:20px;padding:0;width:min(90vw,650px);max-height:85dvh;box-shadow:0 25px 80px #183c4655;color:#15302c}
+.search-post-dialog::backdrop {background:#153c47a3}
+.search-post-dialog-header {display:flex;justify-content:space-between;align-items:center;gap:20px;padding:18px 22px;border-bottom:1px solid #d9ece9;background:#e8fafb}
+.search-post-dialog-header h2 {margin:0;font-size:20px}
+#searchPostClose {font-size:26px;border:0;background:transparent;cursor:pointer;color:#26484c}
+.search-post-dialog-body {display:flex;flex-direction:column;gap:12px;padding:22px;overflow:auto}
+#searchPostTime {color:#667e80;font-size:13px}
+#searchPostContent {white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8;margin:0}
+#searchPostImage {display:block;max-width:100%;max-height:55vh;object-fit:contain;border-radius:12px}
+#searchPostImage[hidden] {display:none}
+#searchPostLocation {margin:0;color:#087f90}
+#searchPostProfile {color:#087f90;font-weight:800}

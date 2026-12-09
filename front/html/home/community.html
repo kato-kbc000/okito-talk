@@ -1,276 +1,129 @@
 <!DOCTYPE html>
 <html lang="ja">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>コミュニティ | おきとーーーーーーく</title>
-
+    <title>マイコミュニティ | おきとーーーーーーく</title>
     <link rel="stylesheet" href="../../css/header.css">
-    <link rel="stylesheet" href="../../css/button.css">
+    <link rel="stylesheet" href="../../css/shell.css">
     <link rel="stylesheet" href="../../css/pages/community.css">
+<link rel="stylesheet" href="../../css/compact-ui.css">
+    <!-- 上のバー・左メニューの大きさを全ページで固定（必ず最後に読み込む） -->
+    <link rel="stylesheet" href="../../css/nav-fixed.css">
+    <!-- 全ページ共通の背景（ホームと同じ・最後に読み込む） -->
+    <link rel="stylesheet" href="../../css/page-background.css?v=20261209">
 </head>
-
 <body>
+    <header class="site-header"></header>
 
+    <div class="app-shell">
+        <aside class="side-menu" data-common-sidebar aria-label="メインメニュー"></aside>
 
-    <!-- スマホ用メニューボタン -->
-    <button
-        type="button"
-        id="mobileMenuButton"
-        class="mobile-menu-button"
-        aria-label="メニューを開く"
-        aria-controls="mobileMenuDrawer"
-        aria-expanded="false"
-    >
-        <span></span>
-        <span></span>
-        <span></span>
-    </button>
+        <main class="app-content cm-page">
+            <div data-community-tabs></div>
 
-    <!-- スマホ用メニュー -->
-    <div
-        id="mobileMenuDrawer"
-        class="mobile-menu-drawer"
-        aria-hidden="true"
-    >
-        <div id="mobileMenuBackdrop" class="mobile-menu-backdrop"></div>
-
-        <aside class="mobile-menu-panel">
-            <div class="mobile-menu-header">
-                <strong>メニュー</strong>
-
-                <button
-                    type="button"
-                    id="mobileMenuCloseButton"
-                    class="mobile-menu-close-button"
-                    aria-label="メニューを閉じる"
-                >
-                    ×
-                </button>
-            </div>
-
-            <nav class="mobile-menu-navigation">
-                <a href="../home.html" class="mobile-menu-link">
-                    <span>⌂</span>
-                    ホーム
-                </a>
-
-                <a href="search.html" class="mobile-menu-link">
-                    <span>⌕</span>
-                    検索
-                </a>
-
-                <a href="community.html" class="mobile-menu-link active">
-                    <span>👥</span>
-                    コミュニティ
-                </a>
-
-                <a href="../home.html#mapSection" class="mobile-menu-link">
-                    <span>⌖</span>
-                    追加（ピン）
-                </a>
-
-                <a href="messages.html" class="mobile-menu-link">
-                    <span>✉</span>
-                    メッセージ
-                </a>
-
-                <a href="profile.html" class="mobile-menu-link">
-                    <span>◎</span>
-                    マイアカウント
-                </a>
-            </nav>
-        </aside>
-    </div>
-
-    <!-- 共通ヘッダー -->
-    <header class="site-header">
-
-        <div class="header-inner">
-
-            <!-- ロゴ -->
-            <a href="../home.html" class="site-logo">
-                <div class="pop-logo">
-                    <span class="c1">お</span>
-                    <span class="c2">き</span>
-                    <span class="c3">と</span>
-                    <span class="c4">ー</span>
-                    <span class="c4">ー</span>
-                    <span class="c4">ー</span>
-                    <span class="c4">ー</span>
-                    <span class="c5">く</span>
+            <section class="cm-card cm-soft cm-section">
+                <div class="cm-section-head">
+                    <div>
+                        <span class="cm-label">MY COMMUNITY</span>
+                        <h1 class="cm-title">マイコミュニティ</h1>
+                        <p class="cm-sub">参加中のコミュニティです。カードを押すとコミュニティ画面に移動します。</p>
+                    </div>
+                    <span class="cm-chip" id="myCount">0件</span>
                 </div>
-            </a>
+                <div id="myGrid" class="cm-grid"></div>
+                <div id="myEmpty" class="cm-empty" hidden>
+                    <strong>まだコミュニティに参加していません</strong>
+                    <span>「探す・作る」から、気になるコミュニティを見つけましょう。</span><br>
+                    <a class="cm-btn-primary" id="goFind" href="#">探す・作る</a>
+                </div>
+            </section>
 
-            <!-- メニュー -->
-            <nav class="header-nav">
+            <section id="settingsPanel" class="cm-card cm-settings" hidden>
+                <div class="cm-section-head">
+                    <div>
+                        <span class="cm-label">SETTINGS</span>
+                        <h2 class="cm-title" id="setTitle">設定</h2>
+                    </div>
+                    <button type="button" class="cm-btn cm-btn-sm" id="setClose">閉じる</button>
+                </div>
+                <div class="cm-subtabs" id="setTabs" role="tablist">
+                    <button type="button" class="cm-subtab active" data-sub="basic">基本情報</button>
+                    <button type="button" class="cm-subtab" data-sub="members">メンバー</button>
+                    <button type="button" class="cm-subtab" data-sub="requests">参加リクエスト <span class="cm-badge" id="reqBadge" hidden>0</span></button>
+                    <button type="button" class="cm-subtab" data-sub="danger" id="dangerTab">削除</button>
+                </div>
 
-                <a href="search.html" class="header-link">
-                    検索
-                </a>
-
-                <a href="community.html" class="header-link" aria-current="page">
-                    コミュニティ
-                </a>
-
-                <a href="../home.html#mapSection" class="header-link">
-                    追加（ピン）
-                </a>
-
-                <a href="messages.html" class="header-link">
-                    メッセージ
-                </a>
-
-                <a href="profile.html" class="header-link">
-                    マイアカウント
-                </a>
-
-            </nav>
-
-        </div>
-
-    </header>
-
-
-    <div class="community-layout">
-
-        <!-- Homeと同じ左メニュー -->
-        <aside class="side-menu" aria-label="メインメニュー">
-            <div class="side-background" aria-hidden="true">
-                <img src="../../../images/okinawa-sidebar.png" alt="沖縄の海の風景">
-            </div>
-
-            <nav class="side-navigation">
-                <a href="../home.html" class="side-link">
-                    <span class="side-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5"/><path d="M9.5 20v-6h5v6"/></svg>
-                    </span>
-                    <span class="side-label">ホーム</span>
-                </a>
-
-                <a href="search.html" class="side-link">
-                    <span class="side-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.7"/><path d="m16 16 4.5 4.5"/></svg>
-                    </span>
-                    <span class="side-label">検索</span>
-                </a>
-
-                <a href="community.html" class="side-link active" aria-current="page">
-                    <span class="active-line" aria-hidden="true"></span>
-                    <span class="side-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3.5 19c.2-4 2.2-6 5.5-6s5.3 2 5.5 6"/><path d="M14.5 14c3.4-.7 5.7 1 6 4.5"/></svg>
-                    </span>
-                    <span class="side-label">コミュニティ</span>
-                </a>
-
-                <a href="../home.html#mapSection" class="side-link">
-                    <span class="side-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24"><path d="M12 21s6-5.1 6-11a6 6 0 1 0-12 0c0 5.9 6 11 6 11Z"/><circle cx="12" cy="10" r="2"/></svg>
-                    </span>
-                    <span class="side-label">追加（ピン）</span>
-                </a>
-
-                <a href="messages.html" class="side-link">
-                    <span class="side-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>
-                    </span>
-                    <span class="side-label">メッセージ</span>
-                </a>
-
-                <a href="profile.html" class="side-link">
-                    <span class="side-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c.4-4.3 3-6.5 7.5-6.5s7.1 2.2 7.5 6.5"/></svg>
-                    </span>
-                    <span class="side-label">マイアカウント</span>
-                </a>
-            </nav>
-        </aside>
-
-        <main class="community-page">
-
-        <section class="community-hero">
-            <p>OKINAWA COMMUNITY</p>
-
-            <h1>
-                好きな沖縄でつながろう
-            </h1>
-
-            <a
-                href="community/community_create.html"
-                id="openCommunityForm"
-                class="button"
-            >
-                コミュニティを作成
-            </a>
-        </section>
-
-        <form
-            id="communityForm"
-            class="community-form"
-            hidden
-        >
-            <label>
-                コミュニティ名
-
-                <input
-                    id="communityName"
-                    maxlength="60"
-                    required
-                >
-            </label>
-
-            <label>
-                説明
-
-                <textarea
-                    id="communityDescription"
-                    maxlength="300"
-                ></textarea>
-            </label>
-
-            <div>
-                <button
-                    class="button"
-                    type="submit"
-                >
-                    作成する
-                </button>
-
-                <button
-                    type="button"
-                    id="cancelCommunityForm"
-                >
-                    キャンセル
-                </button>
-            </div>
-        </form>
-
-        <section>
-            <h2>コミュニティ一覧</h2>
-
-            <div
-                id="communityList"
-                class="community-grid"
-            ></div>
-
-            <p id="communityEmpty">
-                まだコミュニティがありません。最初のコミュニティを作ってみましょう。
-            </p>
-        </section>
-
+                <form id="basicForm" data-pane="basic" novalidate>
+                    <div class="cm-form-grid">
+                <div class="cm-field">
+                    <label for="setName">コミュニティ名<span class="req">必須</span></label>
+                    <input id="setName" class="cm-input" maxlength="30" placeholder="例：沖縄カフェ巡り" autocomplete="off">
+                    <span class="cm-error" id="setNameError"></span>
+                </div>
+                <div class="cm-field">
+                    <label for="setCategory">カテゴリ<span class="req">必須</span></label>
+                    <select id="setCategory" class="cm-select"></select>
+                </div>
+                <div class="cm-field">
+                    <label for="setVisibility">公開範囲</label>
+                    <select id="setVisibility" class="cm-select"></select>
+                </div>
+                <div class="cm-field">
+                    <label for="setIcon">アイコン</label>
+                    <select id="setIcon" class="cm-select"></select>
+                </div>
+                <div class="cm-field wide" data-cover>
+                    <span class="cm-field-label">カバー</span>
+                    <div class="cm-cover-picker">
+                        <div class="cm-cover-controls">
+                            <div class="cm-cover-row">
+                                <select class="cm-select" data-cover-select aria-label="カバーの色"></select>
+                                <label class="cm-btn cm-btn-sm">画像を選ぶ<input type="file" accept="image/jpeg,image/png,image/webp" data-cover-file hidden></label>
+                                <button type="button" class="cm-btn cm-btn-ghost cm-btn-sm" data-cover-clear hidden>色に戻す</button>
+                            </div>
+                            <span class="cm-hint">色を選ぶか、画像（2MBまで）をアップロードできます。</span>
+                        </div>
+                        <div class="cm-cover-preview" data-cover-preview></div>
+                    </div>
+                </div>
+                <div class="cm-field wide">
+                    <label for="setDesc">説明<span class="req">必須</span></label>
+                    <textarea id="setDesc" class="cm-textarea" maxlength="300" rows="2" placeholder="どんな人が、何を共有するコミュニティですか？"></textarea>
+                    <span class="cm-error" id="setDescError"></span>
+                </div>
+                <div class="cm-field wide cm-rule-box" data-rules>
+                    <span class="cm-field-label">ルール（最大5件）</span>
+                    <select class="cm-select" data-rule-preset aria-label="定型ルール"></select>
+                    <div class="cm-rule-free">
+                        <input class="cm-input" data-rule-free maxlength="60" placeholder="自由入力（1行・60文字まで）">
+                        <button type="button" class="cm-btn cm-btn-sm" data-rule-add>追加</button>
+                    </div>
+                    <div data-rule-chips></div>
+                </div>
+                    </div>
+                    <div class="cm-form-actions">
+                        <button type="submit" class="cm-btn-primary" id="setSave">変更を保存</button>
+                    </div>
+                </form>
+                <div data-pane="members" class="cm-list" id="memberList" hidden></div>
+                <div data-pane="requests" class="cm-list" id="requestList" hidden></div>
+                <div data-pane="danger" id="dangerPane" hidden>
+                    <div class="cm-danger-zone">
+                        <strong>コミュニティを削除する</strong>
+                        <span class="cm-hint">投稿・コメント・メンバー情報もすべて削除され、元に戻せません。確認のため、コミュニティ名を入力してください。</span>
+                        <input id="deleteConfirm" class="cm-input" autocomplete="off" placeholder="コミュニティ名">
+                        <div><button type="button" class="cm-btn-danger" id="deleteButton" disabled>完全に削除する</button></div>
+                    </div>
+                </div>
+            </section>
         </main>
-
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <div id="cmToast" class="cm-toast" hidden></div>
 
-    <script
-        type="module"
-        src="../../js/pages/community.js"
-    ></script>
-
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
+    <script type="module" src="../../js/common-header.js"></script>
+    <script type="module" src="../../js/pages/community/my.js"></script>
 </body>
-
 </html>

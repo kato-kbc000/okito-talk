@@ -69,14 +69,14 @@ function getLoginErrorMessage(error) {
         message.includes("row-level security") ||
         message.includes("violates row-level security")
     ) {
-        return "プロフィールを保存できませんでした。SupabaseのRLS設定を確認してください。";
+        return "プロフィールを保存できませんでした。時間をおいて再度お試しください。";
     }
 
     if (
         message.includes("permission denied") ||
         message.includes("not authorized")
     ) {
-        return "プロフィールを登録する権限がありません。Supabaseのポリシーを確認してください。";
+        return "プロフィールを登録する権限がありません。時間をおいて再度お試しください。";
     }
 
     if (
@@ -97,9 +97,7 @@ function getLoginErrorMessage(error) {
         return "Supabaseへ接続できませんでした。インターネット接続と設定を確認してください。";
     }
 
-    return `ログインに失敗しました：${
-        error?.message ?? "原因不明のエラー"
-    }`;
+    return "処理に失敗しました。入力内容を確認して再度お試しください。";
 }
 
 /**
@@ -122,10 +120,7 @@ async function createPendingProfile(user) {
         pendingProfile =
             JSON.parse(pendingProfileJson);
     } catch (error) {
-        console.error(
-            "プロフィール一時データの読み込みに失敗しました:",
-            error
-        );
+        console.error("プロフィール一時データの読み込みに失敗しました:");
 
         localStorage.removeItem("pendingProfile");
         return;
@@ -150,10 +145,7 @@ async function createPendingProfile(user) {
                 displayName: pendingProfile.displayName
             });
 
-        console.log(
-            "プロフィール登録成功:",
-            profile
-        );
+        console.log("プロフィール登録成功:");
 
         /*
          * profilesへの登録成功後に削除
@@ -223,10 +215,7 @@ form.addEventListener("submit", async (event) => {
         const user =
             result.user;
 
-        console.log(
-            "ログイン成功:",
-            user
-        );
+        console.log("ログイン成功:");
 
         /*
          * 登録時にprofilesへ保存できなかった場合、
@@ -241,10 +230,7 @@ form.addEventListener("submit", async (event) => {
         window.location.href =
             "./loading.html";
     } catch (error) {
-        console.error(
-            "ログインエラー:",
-            error
-        );
+        console.error("ログインエラー:");
 
         alert(
             getLoginErrorMessage(error)

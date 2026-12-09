@@ -119,7 +119,7 @@ body {
     min-height: 100vh;
     padding: 30px;
     overflow: hidden;
-    background: #fff;
+    background: transparent;
 }
 
 .brand-image {
@@ -128,6 +128,8 @@ body {
     max-width: 850px;
     height: auto;
     object-fit: contain;
+    /* イラストの白い余白を背景色になじませる */
+    mix-blend-mode: multiply;
 }
 
 /* スマートフォン */
@@ -137,13 +139,41 @@ body {
         grid-template-columns: 1fr;
     }
 
+    /* 狭い画面ではイラストを消さずに、画面全体の背景として薄く敷く */
+    .login-page {
+        position: relative;
+    }
+
     .brand-area {
-        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        min-height: 0;
+        padding: 0;
+        opacity: 0.85;
+        pointer-events: none;
+    }
+
+    .brand-image {
+        width: 100%;
+        height: 100%;
+        max-width: none;
+        object-fit: contain;
     }
 
     .login-area {
+        position: relative;
+        z-index: 1;
         min-height: 100vh;
         padding: 25px;
+    }
+
+    .login-content {
+        padding: 28px 22px;
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.74);
+        box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12);
+        backdrop-filter: blur(2px);
     }
 
     .catch-copy {

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>コミュニティを探す | おきとーーーーーーく</title>
+    <link rel="stylesheet" href="../../../css/header.css">
+    <link rel="stylesheet" href="../../../css/shell.css">
+    <link rel="stylesheet" href="../../../css/pages/community.css">
+<link rel="stylesheet" href="../../../css/compact-ui.css">
+    <!-- 上のバー・左メニューの大きさを全ページで固定（必ず最後に読み込む） -->
+    <link rel="stylesheet" href="../../../css/nav-fixed.css">
+    <!-- 全ページ共通の背景（ホームと同じ・最後に読み込む） -->
+    <link rel="stylesheet" href="../../../css/page-background.css?v=20261209">
+</head>
+<body>
+    <header class="site-header"></header>
+
+    <div class="app-shell">
+        <aside class="side-menu" data-common-sidebar aria-label="メインメニュー"></aside>
+
+        <main class="app-content cm-page">
+            <div data-community-tabs></div>
+
+            <div class="cm-find-layout" style="grid-template-columns: minmax(0, 1fr);">
+                <div class="cm-column">
+                    <section class="cm-card cm-soft cm-section">
+                        <div class="cm-section-head">
+                            <div>
+                                <span class="cm-label">FIND COMMUNITY</span>
+                                <h1 class="cm-title">コミュニティを探す</h1>
+                            </div>
+                        </div>
+                        <form id="findForm" class="cm-search-row" role="search">
+                            <input id="findInput" class="cm-input" type="search" placeholder="コミュニティ名・説明から検索" autocomplete="off" aria-label="コミュニティを検索">
+                            <select id="findCategory" class="cm-select" aria-label="カテゴリで絞り込む"></select>
+                        </form>
+                    </section>
+                    <aside class="cm-card cm-soft cm-create-card" style="position: static;">
+                        <span class="cm-icon">✨</span>
+                        <h2>作る</h2>
+                        <p class="cm-sub">好きなテーマで、あなたのコミュニティを始めましょう。</p>
+                        <a class="cm-btn-primary" id="createLink" href="community_create.html">作成</a>
+                    </aside>
+                    <p id="findCount" class="cm-sub"></p>
+                    <div id="findGrid" class="cm-grid"></div>
+                    <div id="findEmpty" class="cm-empty cm-card" hidden>
+                        <strong>条件に合うコミュニティがありません</strong>
+                        <span>キーワードやカテゴリを変えるか、自分で作ってみましょう。</span>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <div id="cmToast" class="cm-toast" hidden></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
+    <script type="module" src="../../../js/common-header.js"></script>
+    <script type="module" src="../../../js/pages/community/find.js"></script>
+</body>
+</html>

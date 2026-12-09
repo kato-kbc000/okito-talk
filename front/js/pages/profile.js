@@ -1,3 +1,6 @@
+import { profileQuery } from '../profile-link.js';
+import { lastLocationSentAt, LAST_SENT_KEY, SENT_EVENT as LOCATION_SENT_EVENT } from '../location-tracker.js';
+import { escapeHtml as esc } from "../security.js";
 import {
     getCurrentUser,
     ensureCurrentProfile,
@@ -26,8 +29,13 @@ import {
     getLocationShareTargets,
     replaceLocationShareTargets
   , getPostImages,
-    uploadProfileImage
-} from '../api.js';
+    uploadProfileImage,
+    uploadPostImage,
+    getPostCommentCounts,
+    getPostComments,
+    addPostComment,
+    setPostPinned
+} from '../api.js?v=20261209-api';
 
 const $ = id => document.getElementById(id);
 const state = {
@@ -49,9 +57,14 @@ const state = {
     currentListType: 'following',
     pendingIcon: null,
     pendingHeader: null,
+    editingPost: null,
+    editPostImages: [],
+    editNewImages: [],
     likedIds: new Set(),
     savedIds: new Set(),
     likeCounts: new Map(),
+    commentCounts: new Map(),
+    openCommentIds: new Set(),
 
     /* 必要になったデータだけ取得するための読み込み状態 */
     loaded: {
@@ -67,11 +80,7 @@ const state = {
     loading: {}
 };
 
-const esc = value => {
-    const div = document.createElement('div');
-    div.textContent = String(value ?? '');
-    return div.innerHTML;
-};
+
 const first = value => [...String(value || '沖').trim()][0] || '沖';
 const byId = id => document.getElementById(id);
 
@@ -104,7 +113,7 @@ function showFeatureError(error) {
     toast(
         error?.isPendingDatabaseFeature
             ? error.message
-            : `処理に失敗しました：${error?.message || "不明なエラー"}`
+            : `処理に失敗しました：${"再度お試しください。"}`
     );
 }
 
@@ -175,16 +184,17 @@ function renderProfile() {
     $('profileDescription').textContent = p.bio || '自己紹介はまだありません。';
     $('profileLocation').textContent = p.city ? `📍 ${p.city}` : '📍 地域未設定';
     applyAvatar($('profileIcon'), p);
-    applyAvatar($('editIconPreview'), p);
+    if (!state.pendingIcon) applyAvatar($('editIconPreview'), p);
     if ($('profileCover')) $('profileCover').style.backgroundImage = p.header_url ? `url("${p.header_url}")` : '';
-    if ($('editCoverPreview')) $('editCoverPreview').style.backgroundImage = p.header_url ? `url("${p.header_url}")` : '';
+    if ($('editCoverPreview') && !state.pendingHeader) $('editCoverPreview').style.backgroundImage = p.header_url ? `url("${p.header_url}")` : '';
     $('postCount').textContent = state.posts.length;
     $('followingCount').textContent = state.following.length;
     $('followerCount').textContent = state.followers.length;
     if ($('mutualCount')) $('mutualCount').textContent = state.mutual.length;
 
-    const ownOnly = ['copyProfileUrlButton', 'openProfileEditButton', 'openProfileSettingButton', 'openSpotAddButton'];
+    const ownOnly = ['openProfileEditButton', 'openProfileSettingButton', 'openLocationSharingButton', 'openSpotAddButton'];
     ownOnly.forEach(id => { if ($(id)) $(id).hidden = !state.isOwn; });
+    if ($('copyProfileUrlButton')) $('copyProfileUrlButton').hidden = false;
     if ($('openMutualButton')) $('openMutualButton').hidden = !state.isOwn;
     if ($('savedTabButton')) $('savedTabButton').hidden = !state.isOwn;
     if ($('otherProfileActions')) {
@@ -215,7 +225,7 @@ function renderOtherProfileActions() {
             }
             await loadRelations({ force: true });
             renderProfile();
-        } catch (error) { alert(error.message); }
+        } catch (error) { alert("処理に失敗しました。入力内容をご確認ください。"); }
     };
     if (messageButton) messageButton.onclick = () => {
         location.href = `messages.html?userId=${encodeURIComponent(state.viewedProfile.id)}`;
@@ -229,35 +239,48 @@ function visibleForViewer(post) {
     return true;
 }
 
-function createPostCard(post, { editable = false } = {}) {
+function createPostCard(post, { editable = false, showPinned = false } = {}) {
     const profile = post.profiles || state.viewedProfile;
     const article = document.createElement('article');
     article.className = 'post-card';
     article.innerHTML = `
         <div class="post-icon"></div>
         <div class="post-content">
+            ${showPinned && post.pinned_at ? '<p class="post-pinned-label">📌 固定中の投稿</p>' : ''}
             <div class="post-header">
                 <div class="post-header-main">
                     <strong>${esc(profile?.display_name || 'ユーザー')}</strong>
                     <span>@${esc(profile?.username || 'user')}</span>
                     <span>・${new Date(post.created_at).toLocaleString('ja-JP')}</span>
                 </div>
-                ${editable ? '<div class="post-menu-wrapper"><button type="button" class="post-menu-button">⋯</button><div class="post-menu"><button type="button" data-edit>編集</button><button type="button" class="delete-post-button" data-delete>削除</button></div></div>' : ''}
+                ${editable ? `<div class="post-menu-wrapper"><button type="button" class="post-menu-button">⋯</button><div class="post-menu">${post.community_id ? '' : `<button type="button" data-pin>${post.pinned_at ? '固定を外す' : '投稿を固定する'}</button>`}<button type="button" data-edit>編集</button><button type="button" class="delete-post-button" data-delete>削除</button></div></div>` : ''}
             </div>
             <span class="visibility-label">${post.visibility === 'private' ? '🔒 自分のみ' : post.visibility === 'followers' ? '👥 フォロワーのみ' : '🌐 全体公開'}</span>
             <p class="post-text">${esc(post.content).replaceAll('\n', '<br>')}</p>
-            ${getPostImages(post).map((url) => `<img class="profile-post-image" src="${esc(url)}" alt="投稿画像">`).join('')}
+            ${getPostImages(post).length ? `<div class="profile-post-image-grid ${getPostImages(post).length === 2 ? 'two-images' : ''}">${getPostImages(post).slice(0, 2).map((url, index) => `<button type="button" class="profile-post-image-open" data-image-index="${index}" aria-label="画像${index + 1}を拡大"><img class="profile-post-image" src="${esc(url)}" alt="投稿画像 ${index + 1}" loading="lazy"></button>`).join('')}</div>` : ''}
             ${post.location_name ? `<p class="post-location">📍 ${esc(post.location_name)}</p>` : ''}
             <div class="post-action">
                 <button type="button" class="post-action-button ${state.likedIds.has(post.id) ? 'active' : ''}" data-like aria-pressed="${state.likedIds.has(post.id)}">
                     ${state.likedIds.has(post.id) ? '♥' : '♡'} いいね <span>${state.likeCounts.get(post.id) || 0}</span>
                 </button>
+                <button type="button" class="post-action-button" data-comments aria-expanded="${state.openCommentIds.has(post.id)}">💬 コメント <span data-comment-count>${state.commentCounts.get(post.id) ?? 0}</span></button>
                 <button type="button" class="post-action-button ${state.savedIds.has(post.id) ? 'active' : ''}" data-save aria-pressed="${state.savedIds.has(post.id)}">
-                    ${state.savedIds.has(post.id) ? '🔖 保存済み' : '🔖 保存'}
+                    ${state.savedIds.has(post.id) ? '🔖 保存済み' : '🔗 保存'}
                 </button>
             </div>
+            <section class="post-comment-section" ${state.openCommentIds.has(post.id) ? '' : 'hidden'}>
+                <div class="post-comment-list" aria-live="polite">コメントを読み込んでいます…</div>
+                <form class="post-comment-form">
+                    <div class="post-comment-avatar profile-comment-own-avatar" aria-hidden="true"></div>
+                    <input class="post-comment-input" type="text" maxlength="500" placeholder="コメントを入力…" aria-label="コメントを入力" required>
+                    <button class="post-comment-send" type="submit">送信</button>
+                </form>
+            </section>
         </div>`;
     applyAvatar(article.querySelector('.post-icon'), profile || state.viewedProfile);
+    applyAvatar(article.querySelector('.profile-comment-own-avatar'), state.ownProfile || state.viewedProfile);
+    article.querySelectorAll('.profile-post-image-open').forEach(button => button.addEventListener('click', () => openProfileImageLightbox(getPostImages(post).slice(0, 2), Number(button.dataset.imageIndex))));
+    if (state.openCommentIds.has(post.id)) loadInlineProfileComments(post.id, article.querySelector('.post-comment-section'));
     article.querySelector('[data-like]')?.addEventListener('click', async (event) => {
         const button = event.currentTarget;
         const nextLiked = !state.likedIds.has(post.id);
@@ -276,9 +299,33 @@ function createPostCard(post, { editable = false } = {}) {
             state.loaded.likes = false;
             renderPosts();
         } catch (e) {
-            alert(e.message);
+            alert("処理に失敗しました。入力内容をご確認ください。");
             button.disabled = false;
         }
+    });
+    const commentButton = article.querySelector('[data-comments]');
+    const commentSection = article.querySelector('.post-comment-section');
+    commentButton?.addEventListener('click', () => {
+        const opening = !state.openCommentIds.has(post.id);
+        if (opening) state.openCommentIds.add(post.id);
+        else state.openCommentIds.delete(post.id);
+        commentButton.setAttribute('aria-expanded', String(opening));
+        commentSection.hidden = !opening;
+        if (opening) loadInlineProfileComments(post.id, commentSection);
+    });
+    commentSection?.querySelector('form')?.addEventListener('submit', async event => {
+        event.preventDefault();
+        const input = commentSection.querySelector('.post-comment-input');
+        const content = input.value.trim();
+        if (!content || !state.authUser) return;
+        const button = commentSection.querySelector('.post-comment-send');
+        button.disabled = true;
+        try {
+            await addPostComment(post.id, state.authUser.id, content);
+            input.value = '';
+            await loadInlineProfileComments(post.id, commentSection);
+        } catch (error) { alert(`コメントを送信できませんでした。再度お試しください。`); }
+        finally { button.disabled = false; }
     });
     article.querySelector('[data-save]')?.addEventListener('click', async (event) => {
         const button = event.currentTarget;
@@ -296,7 +343,7 @@ function createPostCard(post, { editable = false } = {}) {
             state.loaded.saved = false;
             renderPosts();
         } catch (e) {
-            alert(e.message);
+            alert("処理に失敗しました。入力内容をご確認ください。");
             button.disabled = false;
         }
     });
@@ -304,11 +351,35 @@ function createPostCard(post, { editable = false } = {}) {
         const menuButton = article.querySelector('.post-menu-button');
         const menu = article.querySelector('.post-menu');
         menuButton?.addEventListener('click', () => menu.classList.toggle('open'));
-        article.querySelector('[data-edit]')?.addEventListener('click', async () => {
-            const content = prompt('投稿内容を編集してください。', post.content);
-            if (content === null || !content.trim()) return;
-            await updatePost(post.id, state.authUser.id, { content: content.trim() });
-            await loadPosts({ force: true });
+        article.querySelector('[data-pin]')?.addEventListener('click', async (event) => {
+            menu.classList.remove('open');
+            const button = event.currentTarget;
+            button.disabled = true;
+            const pin = !post.pinned_at;
+            try {
+                await setPostPinned(state.authUser.id, post.id, pin);
+                toast(pin ? '投稿を固定しました。' : '固定を外しました。');
+                await loadPosts({ force: true });
+                renderPosts();
+            } catch (error) {
+                console.error(error);
+                alert(error?.isPendingDatabaseFeature ? '投稿の固定はまだ使えません。Supabaseで supabase/post_pin.sql を実行してください。' : '固定を変更できませんでした。再度お試しください。');
+                button.disabled = false;
+            }
+        });
+        article.querySelector('[data-edit]')?.addEventListener('click', () => {
+            state.editingPost = post;
+            state.editPostImages = [...getPostImages(post)];
+            state.editNewImages = [];
+            $('editPostId').value = post.id;
+            $('editPostText').value = post.content || '';
+            $('editPostLocation').value = post.location_name || '';
+            $('editPostVisibility').value = post.visibility || 'public';
+            $('postFormError').textContent = '';
+            if ($('editPostImageInput')) $('editPostImageInput').value = '';
+            updatePostEditPreview();
+            $('postCharacterCount').textContent = $('editPostText').value.length;
+            openModal('postEditModal');
         });
         article.querySelector('[data-delete]')?.addEventListener('click', async () => {
             if (!confirm('この投稿を削除しますか？')) return;
@@ -321,30 +392,46 @@ function createPostCard(post, { editable = false } = {}) {
 
 function renderPosts() {
     const lists = { posts: $('myPostList'), likes: $('likedPostList'), saved: $('savedPostList') };
-    Object.values(lists).forEach(list => { if (list) list.innerHTML = ''; });
+    Object.values(lists).forEach(list => { if (list) list.textContent = ""; });
     const source = state.currentTab === 'likes' ? state.likedPosts : state.currentTab === 'saved' ? state.savedPosts : state.posts;
-    const rows = source.filter(visibleForViewer);
+    let rows = source.filter(visibleForViewer);
+    const onPostsTab = !['likes', 'saved'].includes(state.currentTab);
+    // 投稿タブでは、固定した投稿を一番上に出す（ほかの人が見ても同じ）
+    if (onPostsTab) rows = [...rows.filter(post => post.pinned_at), ...rows.filter(post => !post.pinned_at)];
     const target = lists[state.currentTab] || lists.posts;
-    rows.forEach(post => target?.appendChild(createPostCard(post, { editable: state.currentTab === 'posts' && state.isOwn })));
+    rows.forEach(post => target?.appendChild(createPostCard(post, { editable: onPostsTab && state.isOwn, showPinned: onPostsTab })));
     if ($('postEmptyMessage')) $('postEmptyMessage').style.display = state.currentTab === 'posts' && !rows.length ? 'block' : 'none';
     if ($('likeEmptyMessage')) $('likeEmptyMessage').style.display = state.currentTab === 'likes' && !rows.length ? 'block' : 'none';
     if ($('savedEmptyMessage')) $('savedEmptyMessage').style.display = state.currentTab === 'saved' && !rows.length ? 'block' : 'none';
 }
 
+function mapLink(kind, id) {
+    const url = new URL('../home.html', document.baseURI);
+    url.searchParams.set('mapTarget', `${kind}:${id}`);
+    return url.href;
+}
 function renderPlaces() {
-    const container = $('spotList') || $('userPinList') || $('spotsTabContent');
-    if (!container) return;
-    let list = container.querySelector('.db-place-list');
-    if (!list) { list = document.createElement('div'); list.className = 'spot-list db-place-list'; container.appendChild(list); }
-    list.innerHTML = '';
-    state.places.forEach(place => {
+
+    const list = $('favoriteSpotList') || $('spotList');
+    if (!list) return;
+    list.textContent = "";
+    const places = state.places || [];
+    if ($('spotEmptyMessage')) $('spotEmptyMessage').style.display = places.length ? 'none' : 'block';
+    places.forEach(place => {
         const card = document.createElement('article');
         card.className = 'spot-card';
-        card.innerHTML = `<div class="spot-card-header"><span class="spot-category">公開スポット</span>${state.isOwn ? '<button type="button" class="spot-delete-button">削除</button>' : ''}</div><h3>${esc(place.name)}</h3><p>${esc(place.address)}</p><p>${esc(place.description || '')}</p>`;
+        card.innerHTML = `<div class="spot-card-header"><span class="spot-category">📍 ${esc(place.category || '登録スポット')}</span>${state.isOwn ? '<button type="button" class="spot-delete-button">削除</button>' : ''}</div><h3>${esc(place.name || '名称未設定')}</h3><p>${esc(place.address || place.city || '')}</p><p>${esc(place.description || place.memo || '')}</p>`;
+        if (place.latitude != null && place.longitude != null) {
+            const heading = card.querySelector('h3');
+            const link = document.createElement('a');
+            link.href = mapLink('place', place.id);
+            link.textContent = heading.textContent;
+            heading.replaceChildren(link);
+        }
         card.querySelector('.spot-delete-button')?.addEventListener('click', async () => {
             if (!confirm('このスポットを削除しますか？')) return;
-            await deletePlace(place.id, state.authUser.id);
-            await loadPlaces({ force: true });
+            try { await deletePlace(place.id, state.authUser.id); await loadPlaces({ force: true }); }
+            catch (error) { showFeatureError(error); }
         });
         list.appendChild(card);
     });
@@ -354,8 +441,16 @@ function renderLocationStatus() {
     if (!$('locationShareStatusText')) return;
     const enabled = Boolean(state.settings.location_sharing && state.shareTargets.length);
     $('locationShareStatus').classList.toggle('sharing', enabled);
-    $('locationShareStatusText').textContent = enabled ? `${state.shareTargets.length}人に位置情報を共有中` : '位置情報は共有していません';
+    let text = enabled ? `${state.shareTargets.length}人に位置情報を共有中` : '位置情報は共有していません';
+    // 位置情報共有ページ・ほかのページで最後に現在地を送った時刻（同じブラウザ内）
+    const sentAt = enabled ? lastLocationSentAt() : null;
+    if (sentAt) text += `（${new Date(sentAt).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })}に送信）`;
+    $('locationShareStatusText').textContent = text;
 }
+
+// 現在地を送ったら表示を更新（このページ・別のタブの両方）
+window.addEventListener(LOCATION_SENT_EVENT, renderLocationStatus);
+window.addEventListener('storage', (event) => { if (event.key === LAST_SENT_KEY) renderLocationStatus(); });
 
 async function loadPosts({ force = false } = {}) {
     if (state.loaded.posts && !force) return state.posts;
@@ -377,7 +472,10 @@ async function loadPosts({ force = false } = {}) {
             state.likedIds = engagement.likedIds;
             state.savedIds = engagement.savedIds;
             state.likeCounts = engagement.likeCounts;
+            try { state.commentCounts = await getPostCommentCounts(state.posts.map(post => post.id)); }
+            catch (error) { console.warn('コメント件数の取得に失敗:', error); state.commentCounts = new Map(); }
             state.loaded.posts = true;
+
             renderPosts();
             renderProfile();
             return state.posts;
@@ -450,6 +548,11 @@ async function loadLikes({ force = false } = {}) {
             state.likedPosts =
                 await getLikedPosts(state.viewedProfile.id)
                     .catch(() => []);
+            try {
+                const tabPosts = state.likedPosts;
+                const counts = await getPostCommentCounts(tabPosts.map(post => post.id));
+                counts.forEach((count, id) => state.commentCounts.set(id, count));
+            } catch (error) { console.warn('コメント件数の取得に失敗:', error); }
             state.loaded.likes = true;
             if (state.currentTab === "likes") renderPosts();
             return state.likedPosts;
@@ -469,6 +572,11 @@ async function loadSaved({ force = false } = {}) {
             state.savedPosts =
                 await getSavedPosts(state.authUser.id)
                     .catch(() => []);
+            try {
+                const tabPosts = state.savedPosts;
+                const counts = await getPostCommentCounts(tabPosts.map(post => post.id));
+                counts.forEach((count, id) => state.commentCounts.set(id, count));
+            } catch (error) { console.warn('コメント件数の取得に失敗:', error); }
             state.loaded.saved = true;
             if (state.currentTab === "saved") renderPosts();
             return state.savedPosts;
@@ -502,7 +610,7 @@ async function loadSettings({ force = false } = {}) {
 
     return runOnce("settings", async () => {
         state.settings =
-            await getProfileSettings(state.authUser.id)
+            await getProfileSettings(state.authUser.id, { force })
                 .catch(() => ({
                     location_sharing: false,
                     databasePending: true
@@ -519,7 +627,7 @@ async function loadShareTargets({ force = false } = {}) {
 
     return runOnce("shareTargets", async () => {
         state.shareTargets =
-            await getLocationShareTargets(state.authUser.id)
+            await getLocationShareTargets(state.authUser.id, { force })
                 .catch(() => []);
         state.loaded.shareTargets = true;
         renderLocationStatus();
@@ -539,14 +647,15 @@ async function openUserList(type) {
     }
     const rows = type === 'followers' ? state.followers : type === 'mutual' ? state.mutual : state.following;
     $('userListTitle').textContent = type === 'followers' ? 'フォロワー' : type === 'mutual' ? '相互フォロー' : 'フォロー中';
-    $('userList').innerHTML = '';
+    $('userList').textContent = "";
     rows.forEach(profile => {
         const item = document.createElement('div');
         item.className = 'user-list-item';
         const isSelf = profile.id === state.authUser.id;
-        item.innerHTML = `<div class="user-list-icon"></div><div class="user-list-information"><button type="button" class="user-name-link"><strong>${esc(profile.display_name)}</strong></button><span>@${esc(profile.username)}</span></div><div class="user-list-actions"></div>`;
+        item.innerHTML = `<a class="user-list-icon" aria-label="プロフィールを開く"></a><div class="user-list-information"><button type="button" class="user-name-link"><strong>${esc(profile.display_name)}</strong></button><span>@${esc(profile.username)}</span></div><div class="user-list-actions"></div>`;
         applyAvatar(item.querySelector('.user-list-icon'), profile);
-        item.querySelector('.user-name-link').onclick = () => location.href = `profile.html?userId=${encodeURIComponent(profile.id)}`;
+        item.querySelector('.user-list-icon').href = `profile.html?${profileQuery(profile)}`;
+        item.querySelector('.user-name-link').onclick = () => location.href = `profile.html?${profileQuery(profile)}`;
         const actions = item.querySelector('.user-list-actions');
         if (!isSelf) {
             const message = document.createElement('button');
@@ -631,23 +740,47 @@ async function init() {
             return;
         }
 
-        state.ownProfile = await ensureCurrentProfile(state.authUser);
-
+        // URLの入力値を検証してからプロフィール取得処理に進む。
         const params = new URLSearchParams(location.search);
-        const requested = params.get('userId') || params.get('username');
+        const ids = params.getAll('userId');
+        const names = params.getAll('username');
+        const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+        const usernamePattern = /^[A-Za-z0-9_]{1,30}$/;
+        if (ids.length + names.length > 1 ||
+            (ids.length === 1 && !uuidPattern.test(ids[0])) ||
+            (names.length === 1 && !usernamePattern.test(names[0]))) {
+            alert('プロフィールのURLが正しくありません。');
+            location.replace(new URL('../home.html', document.baseURI).href);
+            return;
+        }
 
-        if (
-            !requested ||
-            requested === state.authUser.id ||
-            requested === state.ownProfile.username
-        ) {
+        state.ownProfile = await ensureCurrentProfile(state.authUser);
+        const requestedId = ids[0]?.toLowerCase();
+        const requestedName = names[0];
+        if ((!requestedId && !requestedName) ||
+            requestedId === state.authUser.id ||
+            requestedName === state.ownProfile.username) {
             state.viewedProfile = state.ownProfile;
-            state.isOwn = true;
         } else {
-            state.viewedProfile = requested.includes('-')
-                ? await getProfile(requested)
-                : await getProfileByUsername(requested);
-            state.isOwn = state.viewedProfile.id === state.authUser.id;
+            try {
+                state.viewedProfile = requestedId
+                    ? await getProfile(requestedId)
+                    : await getProfileByUsername(requestedName);
+                if (!state.viewedProfile?.id) throw new Error('Profile unavailable');
+            } catch {
+                alert('プロフィールを表示できませんでした。');
+                location.replace(new URL('../home.html', document.baseURI).href);
+                return;
+            }
+        }
+        state.isOwn = state.viewedProfile.id === state.authUser.id;
+        // アドレス欄にIDを残さない（ユーザー名のURLに書き換える。ページは読み込み直さない）
+        {
+            const clean = new URL(location.href);
+            clean.searchParams.delete('userId');
+            clean.searchParams.delete('username');
+            if (profileQuery(state.viewedProfile).startsWith('username=')) clean.searchParams.set('username', state.viewedProfile.username);
+            history.replaceState(history.state, '', clean.pathname + clean.search + clean.hash);
         }
 
         /*
@@ -657,9 +790,14 @@ async function init() {
         renderProfile();
         document.documentElement.classList.remove('okitalk-page-loading');
 
+        // 自分のページなら、位置情報共有の状態を最新で読み込む（位置情報共有ページの設定と同じもの）
+        if (state.isOwn) {
+            Promise.allSettled([loadSettings({ force: true }), loadShareTargets({ force: true })]).then(renderLocationStatus);
+        }
+
         /* 投稿と件数はバックグラウンドで並行取得します。 */
         Promise.allSettled([
-            loadPosts(),
+            loadPosts({ force: true }),
             loadRelations()
         ]).then(() => {
             renderProfile();
@@ -667,7 +805,11 @@ async function init() {
     } catch (error) {
         console.error(error);
         document.documentElement.classList.remove('okitalk-page-loading');
-        alert(`プロフィールを読み込めませんでした：${error.message}`);
+        const name = $('profileName');
+        if (name) name.textContent = 'プロフィールを読み込めませんでした';
+        const userId = $('profileUserId');
+        if (userId) userId.textContent = "読み込みに失敗しました";
+        alert(`プロフィールを読み込めませんでした。再度お試しください。`);
     }
 }
 
@@ -683,7 +825,7 @@ $('openSpotAddButton')?.addEventListener('click', () => {
 
 // モーダル
 document.querySelectorAll('[data-close-modal]').forEach(button => button.addEventListener('click', () => {
-    const map = { profile: 'profileEditModal', setting: 'profileSettingModal', 'post-edit': 'postEditModal', spot: 'spotAddModal', delete: 'deleteConfirmModal', 'user-list': 'userListModal' };
+    const map = { profile: 'profileEditModal', setting: 'profileSettingModal', post: 'postEditModal', 'post-edit': 'postEditModal', spot: 'spotAddModal', delete: 'deleteConfirmModal', 'user-list': 'userListModal' };
     closeModal(map[button.dataset.closeModal] || button.dataset.closeModal);
 }));
 $('openProfileEditButton')?.addEventListener('click', () => {
@@ -692,6 +834,9 @@ $('openProfileEditButton')?.addEventListener('click', () => {
     $('editUserId').value = p.username || '';
     $('editDescription').value = p.bio || '';
     $('editLocation').value = p.city || '';
+    state.pendingIcon = state.pendingHeader = null;
+    applyAvatar($('editIconPreview'), p);
+    $('editCoverPreview').style.backgroundImage = p.header_url ? `url("${p.header_url}")` : '';
     openModal('profileEditModal');
 });
 $('openProfileSettingButton')?.addEventListener('click', async () => {
@@ -706,23 +851,29 @@ $('openProfileSettingButton')?.addEventListener('click', async () => {
     if ($('themeColorInput')) {
         $('themeColorInput').value =
             state.ownProfile.theme_color || '#2589ff';
+        if ($('themeColorValue')) $('themeColorValue').textContent = $('themeColorInput').value.toUpperCase();
+        if ($('themeColorPreview')) $('themeColorPreview').style.backgroundColor = $('themeColorInput').value;
     }
 
-    if ($('locationShareOn')) {
-        $('locationShareOn').checked =
-            Boolean(state.settings.location_sharing);
-    }
-
-    if ($('locationShareOff')) {
-        $('locationShareOff').checked =
-            !state.settings.location_sharing;
-    }
-
-    renderShareTargets();
 });
 
-$('iconImageInput')?.addEventListener('change', e => readFile(e.target, value => { state.pendingIcon = value; $('editIconPreview').style.backgroundImage = `url("${value}")`; $('editIconPreview').textContent = ''; }));
-$('coverImageInput')?.addEventListener('change', e => readFile(e.target, value => { state.pendingHeader = value; $('editCoverPreview').style.backgroundImage = `url("${value}")`; }));
+$('themeColorInput')?.addEventListener('input', event => {
+    const color = event.target.value;
+    applyTheme({ theme_color: color });
+    if ($('themeColorValue')) $('themeColorValue').textContent = color.toUpperCase();
+    if ($('themeColorPreview')) $('themeColorPreview').style.backgroundColor = color;
+});
+// 保存しないで設定を閉じた場合は元のテーマに戻す。
+document.querySelectorAll('[data-close-modal="setting"]').forEach(button => button.addEventListener('click', () => {
+    if (state.viewedProfile) applyTheme(state.viewedProfile);
+}));
+
+$('openLocationSharingButton')?.addEventListener('click', () => {
+    if (state.isOwn) location.href = 'location-sharing.html';
+});
+
+$('iconImageInput')?.addEventListener('change', e => readFile(e.target, value => { state.pendingIcon = value; $('editIconPreview').style.backgroundImage = `url("${value.preview}")`; $('editIconPreview').textContent = ''; }));
+$('coverImageInput')?.addEventListener('change', e => readFile(e.target, value => { state.pendingHeader = value; $('editCoverPreview').style.backgroundImage = `url("${value.preview}")`; }));
 $('removeIconImageButton')?.addEventListener('click', () => { state.pendingIcon = ''; $('editIconPreview').style.backgroundImage = ''; $('editIconPreview').textContent = first(state.ownProfile.display_name); });
 $('removeCoverImageButton')?.addEventListener('click', () => { state.pendingHeader = ''; $('editCoverPreview').style.backgroundImage = ''; });
 
@@ -748,23 +899,12 @@ $('profileEditForm')?.addEventListener('submit', async event => {
             themeColor: state.ownProfile.theme_color
         });
         state.viewedProfile = state.ownProfile;
+        if (state.pendingIcon?.preview) URL.revokeObjectURL(state.pendingIcon.preview);
+        if (state.pendingHeader?.preview) URL.revokeObjectURL(state.pendingHeader.preview);
         state.pendingIcon = state.pendingHeader = null;
         closeModal('profileEditModal'); renderProfile(); renderPosts(); toast('プロフィールを保存しました。');
-    } catch (error) { $('profileFormError').textContent = error.message; }
+    } catch (error) { $('profileFormError').textContent = "処理に失敗しました。入力内容をご確認ください。"; }
 });
-
-function renderShareTargets() {
-    if (!$('shareUserList')) return;
-    $('shareUserList').innerHTML = '';
-    const selected = new Set(state.shareTargets.map(profile => profile.id));
-    state.mutual.forEach(profile => {
-        const label = document.createElement('label');
-        label.className = 'share-user-item';
-        label.innerHTML = `<input type="checkbox" value="${profile.id}" ${selected.has(profile.id) ? 'checked' : ''}><span>${esc(profile.display_name)}<small>@${esc(profile.username)}</small></span>`;
-        $('shareUserList').appendChild(label);
-    });
-    if ($('selectedShareUserCount')) $('selectedShareUserCount').textContent = String(selected.size);
-}
 
 $('profileSettingForm')?.addEventListener('submit', async event => {
     event.preventDefault();
@@ -780,16 +920,198 @@ $('profileSettingForm')?.addEventListener('submit', async event => {
             isPrivate: state.ownProfile.is_private,
             themeColor
         });
-        const locationSharing = Boolean($('locationShareOn')?.checked);
-        const targetIds = [...document.querySelectorAll('#shareUserList input:checked')].map(input => input.value);
-        state.settings = await saveProfileSettings(state.authUser.id, { locationSharing });
-        await replaceLocationShareTargets(state.authUser.id, locationSharing ? targetIds : []);
-        state.shareTargets = locationSharing ? state.mutual.filter(profile => targetIds.includes(profile.id)) : [];
+        // 位置情報の共有設定は「位置情報共有」ページで保存するため、ここでは変更しない
         state.viewedProfile = state.ownProfile;
         closeModal('profileSettingModal'); renderProfile(); toast('設定を保存しました。');
-    } catch (error) { alert(error.message); }
+    } catch (error) { alert("処理に失敗しました。入力内容をご確認ください。"); }
 });
 
-$('copyProfileUrlButton')?.addEventListener('click', async () => { await navigator.clipboard.writeText(`${location.origin}${location.pathname}?userId=${state.viewedProfile.id}`); toast('プロフィールURLをコピーしました。'); });
+
+// ホームと同じ投稿内展開式のコメント一覧（投稿・いいね・保存で共通）
+function profileCommentTime(value) {
+    const timestamp = new Date(value).getTime();
+    if (!Number.isFinite(timestamp)) return '';
+    const seconds = Math.max(0, Math.floor((Date.now() - timestamp) / 1000));
+    if (seconds < 60) return 'たった今';
+    if (seconds < 3600) return `${Math.floor(seconds / 60)}分前`;
+    if (seconds < 86400) return `${Math.floor(seconds / 3600)}時間前`;
+    if (seconds < 604800) return `${Math.floor(seconds / 86400)}日前`;
+    return new Date(value).toLocaleDateString('ja-JP');
+}
+
+async function loadInlineProfileComments(postId, section) {
+    if (!section?.isConnected) return;
+    const list = section.querySelector('.post-comment-list');
+    list.textContent = 'コメントを読み込んでいます…';
+    try {
+        const comments = await getPostComments(postId);
+        if (!section.isConnected) return;
+        list.replaceChildren();
+        if (!comments.length) {
+            const empty = document.createElement('p');
+            empty.className = 'post-comment-empty';
+            empty.textContent = 'まだコメントはありません。最初のコメントを投稿しよう！';
+            list.append(empty);
+        }
+        for (const comment of comments) {
+            const profile = comment.profiles || {};
+            const item = document.createElement('div'); item.className = 'post-comment-item';
+            const avatar = document.createElement('div'); avatar.className = 'post-comment-avatar';
+            applyAvatar(avatar, profile);
+            const bubble = document.createElement('div'); bubble.className = 'post-comment-bubble';
+            const name = document.createElement('strong');
+            name.textContent = profile.display_name || profile.username || 'ユーザー';
+            const time = document.createElement('span'); time.className = 'post-comment-time';
+            time.textContent = profileCommentTime(comment.created_at);
+            const content = document.createElement('p'); content.textContent = comment.content;
+            bubble.append(name, time, content);
+            if (comment.user_id === state.authUser?.id) {
+                const remove = document.createElement('button');
+                remove.type = 'button'; remove.className = 'post-comment-delete'; remove.textContent = '削除';
+                remove.addEventListener('click', async () => {
+                    if (!confirm('このコメントを削除しますか？')) return;
+                    remove.disabled = true;
+                    try {
+                        const { supabase } = await import('../supabase.js');
+                        const { error } = await supabase.from('post_comments').delete().eq('id', comment.id).eq('user_id', state.authUser.id);
+                        if (error) throw error;
+                        await loadInlineProfileComments(postId, section);
+                    } catch (error) { alert(`コメントを削除できませんでした。再度お試しください。`); remove.disabled = false; }
+                });
+                bubble.append(remove);
+            }
+            item.append(avatar, bubble); list.append(item);
+        }
+        state.commentCounts.set(postId, comments.length);
+        const counter = section.closest('.post-card')?.querySelector('[data-comment-count]');
+        if (counter) counter.textContent = comments.length;
+    } catch (error) { if (section.isConnected) list.textContent = `コメントを読み込めませんでした。再度お試しください。`; }
+}
+
+// ホームと同じ拡大表示：2枚のとき左右矢印・キーボードで切り替え
+let profileLightboxUrls = [];
+let profileLightboxIndex = 0;
+function profileLightboxElements() {
+    let root = $('profileImageLightbox');
+    if (!root) {
+        root = document.createElement('div');
+        root.id = 'profileImageLightbox'; root.className = 'post-image-lightbox';
+        root.hidden = true; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true');
+        root.setAttribute('aria-label', '投稿画像を拡大表示');
+        root.innerHTML = `<button type="button" class="lightbox-close" aria-label="閉じる">×</button>
+            <button type="button" class="lightbox-nav lightbox-prev" aria-label="前の画像">‹</button>
+            <img class="profile-lightbox-image" alt="投稿画像の拡大表示">
+            <button type="button" class="lightbox-nav lightbox-next" aria-label="次の画像">›</button>
+            <span class="lightbox-counter"></span>`;
+        document.body.append(root);
+        root.querySelector('.lightbox-close').addEventListener('click', closeProfileImageLightbox);
+        root.querySelector('.lightbox-prev').addEventListener('click', () => moveProfileImageLightbox(-1));
+        root.querySelector('.lightbox-next').addEventListener('click', () => moveProfileImageLightbox(1));
+        root.addEventListener('click', event => { if (event.target === root) closeProfileImageLightbox(); });
+    }
+    return root;
+}
+function showProfileImageLightbox() {
+    const root = profileLightboxElements();
+    root.querySelector('img').src = profileLightboxUrls[profileLightboxIndex];
+    root.querySelector('.lightbox-counter').textContent = `${profileLightboxIndex + 1} / ${profileLightboxUrls.length}`;
+    root.querySelectorAll('.lightbox-nav').forEach(button => { button.hidden = profileLightboxUrls.length < 2; });
+}
+function openProfileImageLightbox(urls, index) {
+    if (!urls.length) return;
+    profileLightboxUrls = urls; profileLightboxIndex = index;
+    showProfileImageLightbox();
+    profileLightboxElements().hidden = false;
+    document.body.classList.add('lightbox-open');
+    profileLightboxElements().querySelector('.lightbox-close').focus();
+}
+function closeProfileImageLightbox() {
+    const root = $('profileImageLightbox');
+    if (!root) return;
+    root.hidden = true; root.querySelector('img').removeAttribute('src');
+    document.body.classList.remove('lightbox-open');
+}
+function moveProfileImageLightbox(step) {
+    if (profileLightboxUrls.length < 2) return;
+    profileLightboxIndex = (profileLightboxIndex + step + profileLightboxUrls.length) % profileLightboxUrls.length;
+    showProfileImageLightbox();
+}
+document.addEventListener('keydown', event => {
+    if ($('profileImageLightbox')?.hidden !== false) return;
+    if (event.key === 'Escape') closeProfileImageLightbox();
+    if (event.key === 'ArrowLeft') moveProfileImageLightbox(-1);
+    if (event.key === 'ArrowRight') moveProfileImageLightbox(1);
+});
+
+// 投稿編集：画像は最大2枚まで。既存画像の削除と新しい画像の追加に対応。
+function updatePostEditPreview() {
+    const area = $('editPostImagePreview');
+    if (!area) return;
+    area.textContent = "";
+    const images = [
+        ...state.editPostImages.map(url => ({ url, existing: true })),
+        ...state.editNewImages.map(item => ({ url: item.preview, existing: false }))
+    ];
+    images.forEach((image, index) => {
+        const item = document.createElement('div');
+        item.className = 'post-edit-image-item';
+        const img = document.createElement('img'); img.src = image.url; img.alt = `投稿画像 ${index + 1}`;
+        const remove = document.createElement('button');
+        remove.type = 'button'; remove.textContent = '×'; remove.setAttribute('aria-label', `画像${index + 1}を削除`);
+        remove.addEventListener('click', () => {
+            if (image.existing) state.editPostImages.splice(index, 1);
+            else {
+                const newIndex = index - state.editPostImages.length;
+                URL.revokeObjectURL(state.editNewImages[newIndex].preview);
+                state.editNewImages.splice(newIndex, 1);
+            }
+            updatePostEditPreview();
+        });
+        item.append(img, remove); area.appendChild(item);
+    });
+    if ($('editPostImageInput')) $('editPostImageInput').disabled = images.length >= 2;
+}
+$('editPostText')?.addEventListener('input', event => {
+    if ($('postCharacterCount')) $('postCharacterCount').textContent = event.target.value.length;
+});
+$('editPostImageInput')?.addEventListener('change', event => {
+    const files = [...(event.target.files || [])]; event.target.value = '';
+    if (state.editPostImages.length + state.editNewImages.length + files.length > 2) {
+        toast('投稿画像は最大2枚です。'); return;
+    }
+    for (const file of files) {
+        if (!['image/jpeg','image/png','image/webp','image/gif'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+            toast('画像はJPEG・PNG・WebP・GIF、5MB以下にしてください。'); continue;
+        }
+        state.editNewImages.push({ file, preview: URL.createObjectURL(file) });
+    }
+    updatePostEditPreview();
+});
+$('postEditForm')?.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!state.editingPost || !state.isOwn) return;
+    const button = $('savePostButton');
+    const content = $('editPostText').value.trim();
+    if (!content || [...content].length > 200) { $('postFormError').textContent = '投稿内容は1〜200文字で入力してください。'; return; }
+    button.disabled = true;
+    try {
+        const newUrls = await Promise.all(state.editNewImages.map(item => uploadPostImage(state.authUser.id, item.file)));
+        const images = [...state.editPostImages, ...newUrls];
+        const values = {
+            content, location_name: $('editPostLocation').value.trim() || null,
+            visibility: $('editPostVisibility').value,
+            image_url: images[0] || null, image_urls: images
+        };
+        await updatePost(state.editingPost.id, state.authUser.id, values);
+        state.editNewImages.forEach(item => URL.revokeObjectURL(item.preview));
+        state.editNewImages = []; state.editingPost = null;
+        closeModal('postEditModal');
+        await loadPosts({ force: true });
+        toast('投稿を更新しました。');
+    } catch (error) { $('postFormError').textContent = "処理に失敗しました。入力内容をご確認ください。"; }
+    finally { button.disabled = false; }
+});
+
+$('copyProfileUrlButton')?.addEventListener('click', async () => { await navigator.clipboard.writeText(`${location.origin}${location.pathname}?${profileQuery(state.viewedProfile)}`); toast('プロフィールURLをコピーしました。'); });
 
 document.addEventListener('DOMContentLoaded', init);

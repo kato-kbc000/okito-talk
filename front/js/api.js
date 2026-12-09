@@ -1,3 +1,17 @@
+import { validateText, safeImageUrl } from "./security.js";
+// image_urls（複数枚）と image_url（旧形式）の双方を読み込みます。
+export function getPostImages(post) {
+    let multiple = post?.image_urls;
+    if (typeof multiple === 'string') {
+        try { multiple = JSON.parse(multiple); } catch { multiple = []; }
+    }
+    const urls = Array.isArray(multiple) ? multiple : [];
+    const legacy = typeof post?.image_url === 'string' ? post.image_url : '';
+    // 旧形式のURLは、複数枚データが存在しないときだけ補完します。
+    const candidates = urls.length ? urls : [legacy];
+    return [...new Set(candidates.filter(url => typeof url === 'string' && /^https?:\/\//i.test(url.trim()) && safeImageUrl(url.trim())).map(url => url.trim()))].slice(0, 2);
+}
+
 // front/js/api.js
 import { supabase } from "./supabase.js";
 
@@ -23,7 +37,7 @@ function isPendingDatabaseFeature(error) {
 
 function createPendingFeatureError(featureName) {
     const error = new Error(
-        `${featureName}はデータベースの準備ができていません。supabase/setup.sql を実行してください。`
+        `${featureName}はデータベース準備中です。DB担当メンバーによるテーブル作成後に利用できます。`
     );
     error.name = "PendingDatabaseFeatureError";
     error.isPendingDatabaseFeature = true;
@@ -49,7 +63,7 @@ export function isDatabaseFeaturePending(error) {
  * 投稿・プロフィール更新などの書き込み後は、
  * 関係するキャッシュだけを削除します。
  */
-const API_CACHE_PREFIX = "okitalk_api_cache:v2:";
+const API_CACHE_PREFIX = "okitalk_api_cache:v3:";
 const PROFILE_CACHE_TTL = 5 * 60 * 1000;
 const LIST_CACHE_TTL = 60 * 1000;
 const TIMELINE_CACHE_TTL = 30 * 1000;
@@ -226,7 +240,51 @@ function clearProfileCache(userId) {
 }
 
 
+/* ========================================
+   FastAPI サーバー経由の保存
+   - サーバー（back/app/writes.py）で「沖縄県内か」「登録できるメールか」を確認してから保存します
+   - サーバーが動いていないとき（dev_server.py で開いたときなど）は、今までどおり Supabase に直接保存します
+     （その場合もデータベース側のチェック SQL で県外の座標・対象外のメールは止まります）
+======================================== */
+
+async function saveViaServer(method, path, body, { auth = true } = {}) {
+    const headers = { "Content-Type": "application/json", Accept: "application/json" };
+    if (auth) {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) return null;
+        headers.Authorization = `Bearer ${session.access_token}`;
+    }
+    let response;
+    try {
+        response = await fetch(`/api${path}`, { method, headers, body: JSON.stringify(body) });
+    } catch {
+        return null; // サーバーにつながらない
+    }
+    if (!(response.headers.get("content-type") || "").includes("json")) return null; // API のないサーバー
+    const data = await response.json().catch(() => null);
+    if (response.ok) return data ?? {};
+    // 古いサーバーで API がまだない場合
+    if ([404, 405].includes(response.status) && typeof data?.detail === "string") return null;
+    const detail = data?.detail && typeof data.detail === "object" ? data.detail : {};
+    const error = new Error(detail.message || (typeof data?.detail === "string" ? data.detail : "保存できませんでした。"));
+    error.code = detail.code || String(response.status);
+    error.fromServer = true;
+    throw error;
+}
+
 export async function registerUser({ email, password, username, displayName }) {
+    const viaServer = await saveViaServer("POST", "/register",
+        { email, password, username, display_name: displayName }, { auth: false });
+    if (viaServer) {
+        if (viaServer.session) {
+            const { error } = await supabase.auth.setSession(viaServer.session);
+            if (error) throw error;
+            const { data: { session } } = await supabase.auth.getSession();
+            return { user: viaServer.user, session };
+        }
+        return { user: viaServer.user, session: null };
+    }
+
     const { data, error } = await supabase.auth.signUp({
         email,
         password,
@@ -262,14 +320,17 @@ export async function getCurrentUser() {
     } = await supabase.auth.getSession();
 
     if (sessionError) throw sessionError;
-    if (session?.user) return session.user;
+    if (!session?.user) return null;
 
     const {
         data: { user },
         error
     } = await supabase.auth.getUser();
 
-    if (error) throw error;
+    if (error) {
+        if (error.name === "AuthSessionMissingError" || error.status === 401) return null;
+        throw error;
+    }
     return user;
 }
 
@@ -398,82 +459,70 @@ export async function updateProfile(userId, values) {
     return updatedProfile;
 }
 
-export const MAX_POST_IMAGES = 4;
-
-/** 投稿の画像URL一覧（旧データの image_url 単体にも対応） */
-export function getPostImages(post) {
-    if (Array.isArray(post?.image_urls) && post.image_urls.length) return post.image_urls;
-    return post?.image_url ? [post.image_url] : [];
-}
-
-export async function createPost({ userId, content, locationName = null, locationAddress = null, latitude = null, longitude = null, imageUrl = null, imageUrls = null, visibility = "public", communityId = null }) {
-    const images = (imageUrls && imageUrls.length ? imageUrls : (imageUrl ? [imageUrl] : [])).slice(0, MAX_POST_IMAGES);
+export async function createPost({ userId, content, locationName = null, locationAddress = null, latitude = null, longitude = null, imageUrl = null, imageUrls = [], visibility = "public", communityId = null }) {
+    content = validateText(content, 200, "投稿内容");
+    if (!["public", "followers", "private"].includes(visibility)) throw new Error("公開範囲が正しくありません。");
+    // 画像を選択した投稿で、URLが空のまま保存されることを防ぎます。
+    if (!Array.isArray(imageUrls)) throw new Error("投稿画像のデータ形式が正しくありません。");
+    const urls = imageUrls.length ? imageUrls : (imageUrl ? [imageUrl] : []);
+    if (urls.length > 2 || urls.some(url => typeof url !== "string" || !/^https:\/\//i.test(url.trim()))) {
+        throw new Error("投稿画像のURLを取得できませんでした。再度お試しください。");
+    }
     const baseValues = {
         user_id: userId,
+        community_id: communityId,
         content,
-        image_url: images[0] ?? null,
+        image_url: urls[0] || null,
+        image_urls: urls,
         location_name: locationName,
         location_address: locationAddress,
         latitude,
         longitude
     };
 
-    let response = await supabase
-        .from("posts")
-        .insert({
-            ...baseValues,
-            image_urls: images,
-            visibility,
-            community_id: communityId
-        })
-        .select()
-        .single();
-
-    // DBの更新前でも通常投稿は動くようにする（コミュニティ投稿は公開範囲が変わるため対象外）
-    if (response.error && isPendingDatabaseFeature(response.error) && !communityId) {
-        response = await supabase
-            .from("posts")
-            .insert(baseValues)
-            .select()
-            .single();
+    const viaServer = await saveViaServer("POST", "/posts", {
+        content,
+        community_id: communityId,
+        visibility,
+        image_urls: urls,
+        location_name: locationName,
+        location_address: locationAddress,
+        latitude,
+        longitude
+    });
+    let saved = viaServer;
+    if (!saved) {
+        // 公開範囲・投稿先を省略した再登録は行わない。
+        const response = await supabase.from("posts")
+            .insert({ ...baseValues, visibility: communityId ? "public" : visibility })
+            .select().single();
+        if (response.error) throw response.error;
+        saved = response.data;
     }
 
-    if (response.error) throw response.error;
-    if (!communityId) {
-        removeApiCacheByPrefix(`${API_CACHE_PREFIX}timeline:`);
-        removeApiCache(createCacheKey("user-posts", userId));
-    }
-    return response.data;
+    removeApiCacheByPrefix(`${API_CACHE_PREFIX}timeline:`);
+    removeApiCache(createCacheKey("user-posts", userId));
+    return saved;
 }
 
-export async function uploadImage(bucket, userId, file, maxMb = 5) {
+export async function uploadPostImage(userId, file) {
     if (!userId || !file) throw new Error("画像ファイルを確認できません。");
     const allowed = ["image/jpeg", "image/png", "image/webp", "image/gif"];
     if (!allowed.includes(file.type)) throw new Error("JPEG・PNG・WebP・GIF画像を選択してください。");
-    if (file.size > maxMb * 1024 * 1024) throw new Error(`画像は${maxMb}MB以下にしてください。`);
+    if (file.size > 5 * 1024 * 1024) throw new Error("投稿画像は5MB以下にしてください。");
 
     const extension = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
     const path = `${userId}/${crypto.randomUUID()}.${extension || "jpg"}`;
     const { error } = await supabase.storage
-        .from(bucket)
+        .from("post-images")
         .upload(path, file, { cacheControl: "3600", upsert: false, contentType: file.type });
     if (error) throw error;
 
-    const { data } = supabase.storage.from(bucket).getPublicUrl(path);
-    if (!data?.publicUrl) throw new Error("画像URLを取得できませんでした。");
+    const { data } = supabase.storage.from("post-images").getPublicUrl(path);
+    if (!data?.publicUrl || !/^https:\/\//i.test(data.publicUrl)) {
+        throw new Error("画像URLを取得できませんでした。");
+    }
     return data.publicUrl;
-}
-
-export function uploadPostImage(userId, file) {
-    return uploadImage("post-images", userId, file, 5);
-}
-
-export function uploadProfileImage(userId, file) {
-    return uploadImage("profile-images", userId, file, 2);
-}
-
-export function uploadCommunityImage(userId, file) {
-    return uploadImage("community-images", userId, file, 2);
 }
 
 export async function getTimelinePosts({ force = false, page = 0, pageSize = 30 } = {}) {
@@ -520,6 +569,70 @@ export async function getUserPosts(userId, { force = false } = {}) {
     });
 }
 
+/* ---------- 投稿の固定（1人1件まで。全体投稿だけ） ---------- */
+
+/**
+ * 投稿を固定する／固定を外す。
+ * 固定すると、同じ人がほかに固定していた投稿は自動で外れます。
+ * ※ Supabase で supabase/post_pin.sql を実行しておく必要があります
+ */
+export async function setPostPinned(userId, postId, pinned) {
+    if (!userId || postId == null) throw new Error("投稿を確認できません。");
+    if (pinned) {
+        const { error: clearError } = await supabase
+            .from("posts")
+            .update({ pinned_at: null })
+            .eq("user_id", userId)
+            .is("community_id", null)
+            .not("pinned_at", "is", null)
+            .neq("id", postId);
+        if (clearError && isPendingDatabaseFeature(clearError)) throw createPendingFeatureError("投稿の固定");
+        if (clearError) throw clearError;
+    }
+    const { data, error } = await supabase
+        .from("posts")
+        .update({ pinned_at: pinned ? new Date().toISOString() : null })
+        .eq("id", postId)
+        .eq("user_id", userId)
+        .select("*")
+        .single();
+    if (error && isPendingDatabaseFeature(error)) throw createPendingFeatureError("投稿の固定");
+    if (error) throw error;
+    removeApiCacheByPrefix(`${API_CACHE_PREFIX}timeline:`);
+    removeApiCache(createCacheKey("user-posts", userId));
+    removeApiCache(createCacheKey("pinned-post", userId));
+    return data;
+}
+
+/** その人が固定している全体投稿（なければ null）。ホームで古い投稿でも一番上に出すため */
+export async function getPinnedPost(userId, { force = false } = {}) {
+    if (!userId) return null;
+    return withRequestCache({
+        key: createCacheKey("pinned-post", userId),
+        ttl: TIMELINE_CACHE_TTL,
+        force,
+        loader: async () => {
+            const { data, error } = await supabase
+                .from("posts")
+                .select("*, profiles:user_id(username, display_name, avatar_url)")
+                .eq("user_id", userId)
+                .is("community_id", null)
+                .not("pinned_at", "is", null)
+                .order("pinned_at", { ascending: false })
+                .limit(1)
+                .maybeSingle();
+            if (error && isPendingDatabaseFeature(error)) return null; // SQL未実行のときは固定なし
+            if (error) throw error;
+            return data ?? null;
+        }
+    });
+}
+
+/** 投稿が固定されているか */
+export function isPinnedPost(post) {
+    return Boolean(post?.pinned_at);
+}
+
 export async function searchProfiles(keyword = '') {
     let query = supabase.from('profiles').select('*').order('display_name');
     const term = keyword.trim();
@@ -533,8 +646,8 @@ export async function searchPosts(keyword = '') {
     let query = supabase
         .from('posts')
         .select('*, profiles:user_id(username, display_name, avatar_url)')
-        .is('community_id', null)
-        .order('created_at', { ascending: false });
+        .is("community_id", null)
+                .order('created_at', { ascending: false });
     const term = keyword.trim();
     if (term) query = query.ilike('content', `%${term}%`);
     const { data, error } = await query.limit(40);
@@ -558,6 +671,7 @@ export async function deletePost(postId, userId) {
 }
 
 export async function updatePost(postId, userId, values) {
+    if (Object.hasOwn(values, "content")) values = { ...values, content: validateText(values.content, 200, "投稿内容") };
     const { data, error } = await supabase
         .from("posts")
         .update(values)
@@ -576,27 +690,34 @@ export async function updatePost(postId, userId, values) {
     return data;
 }
 
-export async function createPlace({ userId, name, address, description = null, latitude = null, longitude = null, category = "その他" }) {
+export async function createPlace({ userId, name, address, description = null, latitude = null, longitude = null, category = "その他", trafficType = null, startsAt = null, expiresAt = null }) {
     // 現在のDBではスポット情報を public.spots に保存します。
     // 画面側の住所は address、エリア名は city、説明は memo に対応します。
-    const { data, error } = await supabase
-        .from("spots")
-        .insert({
-            user_id: userId,
-            name,
-            category,
-            address: address || null,
-            memo: description,
-            latitude,
-            longitude
-        })
-        .select()
-        .single();
+    const row = {
+        name,
+        category,
+        address: address || null,
+        memo: description,
+        latitude,
+        longitude
+    };
+    if (trafficType) row.traffic_type = trafficType;
+    if (startsAt && expiresAt) Object.assign(row, { starts_at: startsAt, expires_at: expiresAt });
 
-    if (error && isPendingDatabaseFeature(error)) {
-        throw createPendingFeatureError("ピン追加機能");
+    let data = await saveViaServer("POST", "/spots", row);
+    if (!data) {
+        const result = await supabase
+            .from("spots")
+            .insert({ user_id: userId, ...row })
+            .select()
+            .single();
+
+        if (result.error && isPendingDatabaseFeature(result.error)) {
+            throw createPendingFeatureError("ピン追加機能");
+        }
+        if (result.error) throw result.error;
+        data = result.data;
     }
-    if (error) throw error;
 
     removeApiCache(createCacheKey("spots"));
     removeApiCache(createCacheKey("user-spots", userId));
@@ -663,6 +784,7 @@ export async function getMessages(userId, otherUserId) {
     return data ?? [];
 }
 export async function sendMessage({ senderId, receiverId, content }) {
+    content = validateText(content, 500, "メッセージ");
     const { data, error } = await supabase.from('messages').insert({ sender_id: senderId, receiver_id: receiverId, content }).select().single();
     if (error) throw error;
     return data;
@@ -685,14 +807,48 @@ export async function markConversationRead(userId, senderId) {
         .eq('is_read', false);
     if (error) throw error;
 }
+// 新着メッセージの監視は 1 ユーザーにつき 1 本だけ作り、複数の画面部品（ヘッダー・ページ本体）で共有する。
+// 同じ名前のチャンネルを 2 回作ると「subscribe() の後に callbacks を追加できない」エラーになるため。
+// api.js は ?v=… の有無で別々に読み込まれることがあるので、置き場所はページ全体（globalThis）にする。
+const incomingMessageWatchers = (globalThis.__okitoIncomingMessageWatchers ??= new Map());
 export function subscribeToIncomingMessages(userId, callback) {
-    const channel = supabase.channel(`incoming-messages-${userId}`)
-        .on('postgres_changes', {
-            event: 'INSERT', schema: 'public', table: 'messages', filter: `receiver_id=eq.${userId}`
-        }, callback)
-        .subscribe();
-    return () => { supabase.removeChannel(channel); };
+    let watcher = incomingMessageWatchers.get(userId);
+    if (!watcher) {
+        const callbacks = new Set();
+        const channel = supabase.channel(`incoming-messages-${userId}`)
+            .on('postgres_changes', {
+                event: 'INSERT', schema: 'public', table: 'messages', filter: `receiver_id=eq.${userId}`
+            }, (payload) => {
+                callbacks.forEach((fn) => {
+                    try { fn(payload); } catch (error) { console.warn('新着メッセージの処理に失敗しました。', error); }
+                });
+            })
+            .subscribe();
+        watcher = { channel, callbacks };
+        incomingMessageWatchers.set(userId, watcher);
+    }
+    watcher.callbacks.add(callback);
+    return () => {
+        watcher.callbacks.delete(callback);
+        if (watcher.callbacks.size === 0) {
+            supabase.removeChannel(watcher.channel);
+            incomingMessageWatchers.delete(userId);
+        }
+    };
 }
+export async function getCommunities() {
+    const { data, error } = await supabase.from('communities').select('*, profiles:owner_id(username, display_name)').order('created_at', { ascending: false });
+    if (error) throw error;
+    return data ?? [];
+}
+export async function createCommunity({ ownerId, name, description }) {
+    const { data, error } = await supabase.from('communities').insert({ owner_id: ownerId, name, description }).select().single();
+    if (error) throw error;
+    await supabase.from('community_members').insert({ community_id: data.id, user_id: ownerId });
+    return data;
+}
+// （旧 joinCommunity は、下のコミュニティ機能版に置き換えました）
+
 // ========================================
 // プロフィール拡張機能（Supabase）
 // ========================================
@@ -887,7 +1043,7 @@ export async function getLikedPosts(userId, { force = false } = {}) {
             if (error && isPendingDatabaseFeature(error)) return [];
             if (error) throw error;
 
-            return (data ?? []).map((row) => row.post).filter(Boolean);
+            return (data ?? []).map((row) => row.post).filter(post => post && post.community_id == null);
         }
     });
 }
@@ -909,7 +1065,7 @@ export async function getSavedPosts(userId, { force = false } = {}) {
             if (error && isPendingDatabaseFeature(error)) return [];
             if (error) throw error;
 
-            return (data ?? []).map((row) => row.post).filter(Boolean);
+            return (data ?? []).map((row) => row.post).filter(post => post && post.community_id == null);
         }
     });
 }
@@ -965,7 +1121,7 @@ export async function getUserPlaces(userId) {
 
     return (data ?? []).map((spot) => ({
         ...spot,
-        address: spot.address || spot.city,
+        address: spot.city,
         description: spot.memo
     }));
 }
@@ -1064,6 +1220,8 @@ export async function getLocationShareTargets(ownerId, { force = false } = {}) {
 }
 
 export async function replaceLocationShareTargets(ownerId, targetIds) {
+    // マイページ・ほかのページに古い共有相手が残らないようにする
+    removeApiCache(createCacheKey("location-share-targets", ownerId));
     const { error: deleteError } = await supabase
         .from("location_shares")
         .delete()
@@ -1093,6 +1251,83 @@ export async function replaceLocationShareTargets(ownerId, targetIds) {
     }
     if (error) throw error;
 }
+
+
+// 既存の公開画像用Storageをプロフィール画像にも利用
+export async function uploadProfileImage(userId, file) {
+    return uploadPostImage(userId, file);
+}
+
+// マイページのコメント機能（post_comments テーブル）
+export async function getPostCommentCounts(postIds) {
+    const ids = [...new Set((postIds || []).filter(Boolean))];
+    const counts = new Map(ids.map(id => [id, 0]));
+    if (!ids.length) return counts;
+    const { data, error } = await supabase
+        .from('post_comments')
+        .select('post_id')
+        .in('post_id', ids);
+    if (error) throw error;
+    for (const row of data || []) {
+        counts.set(row.post_id, (counts.get(row.post_id) || 0) + 1);
+    }
+    return counts;
+}
+
+export async function getPostComments(postId) {
+    const { data, error } = await supabase
+        .from('post_comments')
+        .select('id, post_id, user_id, content, created_at')
+        .eq('post_id', postId)
+        .order('created_at', { ascending: true });
+    if (error) throw error;
+    const comments = data || [];
+    const ids = [...new Set(comments.map(comment => comment.user_id).filter(Boolean))];
+    if (!ids.length) return comments;
+    const { data: profiles, error: profileError } = await supabase
+        .from('profiles')
+        .select('id, username, display_name, avatar_url')
+        .in('id', ids);
+    if (profileError) throw profileError;
+    const profileById = new Map((profiles || []).map(profile => [profile.id, profile]));
+    return comments.map(comment => ({
+        ...comment,
+        profiles: profileById.get(comment.user_id) || null
+    }));
+}
+
+export async function addPostComment(postId, userId, content) {
+    const message = validateText(content, 500, "コメント");
+    const { data, error } = await supabase
+        .from('post_comments')
+        .insert({ post_id: postId, user_id: userId, content: message })
+        .select()
+        .single();
+    if (error) throw error;
+    return data;
+}
+
+/* ===== コミュニティ機能（4ページ版）に必要な API。以下を追記 ===== */
+export const MAX_POST_IMAGES = 4;
+
+export async function uploadImage(bucket, userId, file, maxMb = 5) {
+    if (!userId || !file) throw new Error("画像ファイルを確認できません。");
+    const allowed = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+    if (!allowed.includes(file.type)) throw new Error("JPEG・PNG・WebP・GIF画像を選択してください。");
+    if (file.size > maxMb * 1024 * 1024) throw new Error(`画像は${maxMb}MB以下にしてください。`);
+
+    const extension = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
+    const path = `${userId}/${crypto.randomUUID()}.${extension || "jpg"}`;
+    const { error } = await supabase.storage
+        .from(bucket)
+        .upload(path, file, { cacheControl: "3600", upsert: false, contentType: file.type });
+    if (error) throw error;
+
+    const { data } = supabase.storage.from(bucket).getPublicUrl(path);
+    if (!data?.publicUrl) throw new Error("画像URLを取得できませんでした。");
+    return data.publicUrl;
+}
+
 
 
 /* ========================================
@@ -1237,7 +1472,7 @@ export async function deleteCommunityRecord(communityId) {
     if (postError) throw postError;
     const postIds = (posts ?? []).map((post) => post.id);
     if (postIds.length) {
-        for (const table of ["comments", "likes", "bookmarks"]) {
+        for (const table of ["post_comments", "likes", "bookmarks"]) {
             const { error } = await supabase.from(table).delete().in("post_id", postIds);
             if (error) throw error;
         }
@@ -1283,18 +1518,19 @@ export async function getCommunityPosts(communityId, userId) {
     const ids = rows.map((post) => post.id);
     const [engagement, commentResult] = await Promise.all([
         getPostEngagement(ids, userId),
-        supabase
-            .from("comments")
-            .select("*, profiles:user_id(username, display_name, avatar_url)")
-            .in("post_id", ids)
-            .order("created_at", { ascending: true })
+        supabase.from("post_comments").select("id, post_id, user_id, content, created_at")
+            .in("post_id", ids).order("created_at", { ascending: true })
     ]);
     if (commentResult.error) throw commentResult.error;
-
+    const comments = commentResult.data ?? [];
+    const authorIds = [...new Set(comments.map(c => c.user_id).filter(Boolean))];
+    const authors = authorIds.length ? await supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", authorIds) : { data: [], error: null };
+    if (authors.error) throw authors.error;
+    const byAuthor = new Map((authors.data ?? []).map(p => [p.id, p]));
     const commentsByPost = new Map();
-    for (const comment of commentResult.data ?? []) {
+    for (const comment of comments) {
         if (!commentsByPost.has(comment.post_id)) commentsByPost.set(comment.post_id, []);
-        commentsByPost.get(comment.post_id).push(comment);
+        commentsByPost.get(comment.post_id).push({ ...comment, profiles: byAuthor.get(comment.user_id) ?? null });
     }
     return rows.map((post) => ({
         ...post,
@@ -1305,14 +1541,10 @@ export async function getCommunityPosts(communityId, userId) {
     }));
 }
 
-export async function addComment({ postId, userId, content, imageUrl = null }) {
-    const { data, error } = await supabase
-        .from("comments")
-        .insert({ post_id: postId, user_id: userId, content, image_url: imageUrl })
-        .select("*, profiles:user_id(username, display_name, avatar_url)")
-        .single();
-    if (error) throw error;
-    return data;
+export async function addComment({ postId, userId, content }) {
+    const comment = await addPostComment(postId, userId, content);
+    const { data: profile, error } = await supabase.from("profiles").select("id, username, display_name, avatar_url").eq("id", userId).maybeSingle();
+    return { ...comment, profiles: error ? null : profile };
 }
 
 /* ---------- コミュニティ内の位置共有（現在地の追跡） ---------- */
@@ -1321,6 +1553,10 @@ export async function addComment({ postId, userId, content, imageUrl = null }) {
 export const LOCATION_SHARE_TTL_MINUTES = 30;
 
 export async function upsertCommunityLocation({ communityId, userId, label, latitude, longitude }) {
+    const viaServer = await saveViaServer("PUT", "/community-location", {
+        community_id: communityId, label: label || "現在地", latitude, longitude
+    });
+    if (viaServer) return;
     const now = new Date();
     const { error } = await supabase
         .from("community_location_shares")
@@ -1357,6 +1593,22 @@ export async function getCommunityLocations(communityId) {
 }
 
 export async function deleteComment(commentId) {
-    const { error } = await supabase.from("comments").delete().eq("id", commentId);
+    const { error } = await supabase.from("post_comments").delete().eq("id", commentId);
+    if (error) throw error;
+}
+
+export function uploadCommunityImage(userId, file) {
+    return uploadImage("community-images", userId, file, 2);
+}
+
+/* ---------- 位置情報共有ページの現在地 ---------- */
+
+export async function saveLiveLocation(userId, latitude, longitude) {
+    const viaServer = await saveViaServer("PUT", "/live-location", { latitude, longitude });
+    if (viaServer) return;
+    const { error } = await supabase.from("live_locations").upsert(
+        { user_id: userId, latitude, longitude, updated_at: new Date().toISOString() },
+        { onConflict: "user_id" }
+    );
     if (error) throw error;
 }

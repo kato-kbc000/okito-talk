@@ -136,7 +136,20 @@ def test_normalize_query():
 
 
 def test_static_pages_served_but_secrets_not(client):
-    assert client.get("/front/html/login.html").status_code == 200
-    assert client.get("/", follow_redirects=False).status_code in (302, 307)
+    # 画面は .html なしの短いURLで出す
+    page = client.get("/login")
+    assert page.status_code == 200 and '<base href="/front/html/login.html">' in page.text
+    assert client.get("/profile").status_code == 200
+    assert client.get("/community/community_home").status_code == 200
+    # 古いURLは短いURLへ転送（? 以降も引き継ぐ）
+    old = client.get("/front/html/home/profile.html?user=taro", follow_redirects=False)
+    assert old.status_code == 301 and old.headers["location"] == "/profile?user=taro"
+    assert client.get("/", follow_redirects=False).headers["location"] == "/login"
+    # JS・CSS・画像は出す
+    assert client.get("/front/js/api.js").status_code == 200
+    assert client.get("/front/css/button.css").status_code == 200
+    # 秘密のファイルやフォルダの一覧は出さない
+    for path in ["/back/.env", "/front/../back/.env", "/supabase/setup.sql", "/.git/config", "/front/js/", "/front/", "/README.md"]:
+        assert client.get(path).status_code == 404, path
     assert client.get("/back/.env").status_code == 404
     assert client.get("/supabase/setup.sql").status_code == 404
